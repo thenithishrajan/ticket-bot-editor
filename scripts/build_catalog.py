@@ -3,12 +3,14 @@
     pip install curl_cffi
     python scripts/build_catalog.py
 
-Per city it reads three public pages: /<city>/cinemas (every theatre, with codes and screen formats),
-/explore/movies-<city> and /explore/upcoming-movies-<city> (top movies, in cinemas and coming soon).
-A movie's poster comes from its own page (og:image), fetched once and then reused.
+Uses BookMyShow's own JSON APIs (the same ones its website calls), which also work from GitHub's runners:
+  /api/v2/mobile/venues                       every theatre in a city, with codes and screen formats
+  /api/explore/v1/discover/movies-<city>      movies in cinemas, with portrait posters
+  /api/explore/v1/discover/upcoming-movies-<city>   movies coming soon
 A city that fails keeps its previous data, so a bad run never empties the editor.
 """
 import json
+import random
 import re
 import time
 from datetime import date, timedelta
@@ -18,79 +20,84 @@ from curl_cffi import requests as cr
 
 ROOT = Path(__file__).resolve().parent.parent
 PROFILES = ["safari17_0", "firefox147", "safari184"]  # these pass BookMyShow's Cloudflare from GitHub runners
-CITIES = {
-    "chennai": "Chennai", "coimbatore": "Coimbatore", "madurai": "Madurai", "trichy": "Trichy",
-    "bengaluru": "Bengaluru", "hyderabad": "Hyderabad", "kochi": "Kochi", "mumbai": "Mumbai",
-    "national-capital-region-ncr": "Delhi NCR", "pune": "Pune",
+API = "https://in.bookmyshow.com/api"
+POSTER_BASE = "https://assets-in.bmscdn.com/discovery-catalog/events/"
+CITIES = {  # slug: (name, region code, lat, lon)
+    "chennai": ("Chennai", "CHEN", "13.0560", "80.2060"),
+    "coimbatore": ("Coimbatore", "COIM", "11.0168", "76.9558"),
+    "madurai": ("Madurai", "MADU", "9.9252", "78.1198"),
+    "trichy": ("Trichy", "TRIC", "10.7905", "78.7047"),
+    "bengaluru": ("Bengaluru", "BANG", "12.9716", "77.5946"),
+    "hyderabad": ("Hyderabad", "HYD", "17.3850", "78.4867"),
+    "kochi": ("Kochi", "KOCH", "9.9312", "76.2673"),
+    "mumbai": ("Mumbai", "MUMBAI", "19.0760", "72.8777"),
+    "national-capital-region-ncr": ("Delhi NCR", "NCR", "28.6139", "77.2090"),
+    "pune": ("Pune", "PUNE", "18.5204", "73.8567"),
 }
-KEEP_DAYS = 30          # keep a movie this long after it was last listed
-MAX_NEW_POSTERS = 80    # per run, to stay polite
-PAUSE = 1.2
+KEEP_DAYS = 30   # keep a movie this long after it was last listed
+PAUSE = 1.0
+BMS_ID = f"1.{random.randint(10**8, 10**9 - 1)}.{int(time.time() * 1000)}"
 
 
-def get(session, url):
+def get_json(session, url, params, headers):
     last = "no response"
     for i, profile in enumerate(PROFILES):
         if i:
             time.sleep(2)
         try:
-            r = session.get(url, impersonate=profile, timeout=25)
+            r = session.get(url, params=params, headers=headers, impersonate=profile, timeout=25)
         except Exception as e:
             last = type(e).__name__
             continue
         if r.status_code == 200:
-            return r.text
+            try:
+                return r.json()
+            except ValueError:
+                last = "not JSON"
+                continue
         last = f"HTTP {r.status_code}"
     raise RuntimeError(last)
 
 
-def venues_for(session, city):
-    html = get(session, f"https://in.bookmyshow.com/{city}/cinemas")
-    m = re.search(r"window\.__INITIAL_STATE__\s*=\s*", html)
-    if not m:
-        raise RuntimeError("no page state")
-    state, _ = json.JSONDecoder().raw_decode(html[m.end():])
-    found = {}
+def headers(code, lat, lon, referer):
+    return {"Accept": "application/json, text/plain, */*", "x-app-code": "WEB", "x-platform-code": "DESKTOP-WEB",
+            "x-region-code": code, "x-bms-id": BMS_ID, "x-latitude": lat, "x-longitude": lon,
+            "Origin": "https://in.bookmyshow.com", "Referer": referer}
 
-    def walk(o):
-        if isinstance(o, dict):
-            if "VenueCode" in o and "VenueName" in o:
-                found[o["VenueCode"]] = o
-            for v in o.values():
-                walk(v)
-        elif isinstance(o, list):
-            for v in o:
-                walk(v)
-    walk(state)
-    if not found:
-        raise RuntimeError("no theatres on the page")
+
+def venues_for(session, slug):
+    _, code, lat, lon = CITIES[slug]
+    d = get_json(session, f"{API}/v2/mobile/venues",
+                 {"regionCode": code, "lat": lat, "lon": lon, "lsId": "", "bmsId": BMS_ID, "isCinemaListPage": "false",
+                  "isFromCinemas": "true", "subCode": "", "urlQueryParams": "", "eventType": "MT"},
+                 headers(code, lat, lon, f"https://in.bookmyshow.com/{slug}/cinemas"))
+    vs = (d or {}).get("venues") or []
+    if not vs:
+        raise RuntimeError("no theatres returned")
     return [{"c": v["VenueCode"], "n": " ".join(v["VenueName"].split()),
              "f": [f for f in (v.get("availableEventFormats") or "").split("|") if f]}
-            for v in sorted(found.values(), key=lambda v: v["VenueName"].lower())]
+            for v in sorted(vs, key=lambda v: v["VenueName"].lower())]
 
 
-def item_list(html):
-    for m in re.finditer(r'<script type="application/ld\+json">(.*?)</script>', html, re.S):
-        try:
-            d = json.loads(m.group(1))
-        except ValueError:
-            continue
-        if d.get("@type") == "ItemList":
-            out = []
-            for it in d.get("itemListElement", []):
-                code = re.search(r"(ET\d{8,})", it.get("url", ""))
-                parts = it.get("url", "").rstrip("/").split("/")
-                if code and len(parts) >= 2:
-                    out.append({"c": code.group(1).upper(), "t": it.get("name", "").strip(), "s": parts[-2].lower()})
-            return out
-    return []
-
-
-def poster(session, city, slug, code):
-    html = get(session, f"https://in.bookmyshow.com/{city}/movies/{slug}/{code}")
-    m = re.search(r'<meta[^>]+property="og:image"[^>]+content="([^"]+)"', html) or \
-        re.search(r'<meta[^>]+content="([^"]+)"[^>]+property="og:image"', html)
-    return m.group(1) if m and "discovery-catalog" in m.group(1) else ""
+def movies_for(session, slug, upcoming):
+    _, code, lat, lon = CITIES[slug]
+    page = ("upcoming-movies-" if upcoming else "movies-") + slug
+    d = get_json(session, f"{API}/explore/v1/discover/{page}", {"region": code, "embedded": "true", "lat": lat, "lon": lon},
+                 headers(code, lat, lon, f"https://in.bookmyshow.com/explore/{page}"))
+    out = []
+    for listing in (d or {}).get("listings") or []:
+        for card in listing.get("cards") or []:
+            url = card.get("ctaUrl") or ""
+            m = re.search(r"/movies/[^/]+/([^/]+)/(ET\d{8,})", url)
+            if not m:
+                continue
+            texts = [" ".join(c.get("text", "") for c in t.get("components", [])) for t in card.get("text") or []]
+            img = (card.get("image") or {}).get("url") or ""
+            file = img.rsplit("/", 1)[-1] if "discovery-catalog/events/" in img else ""
+            out.append({"c": m.group(2).upper(), "s": m.group(1).lower(), "t": texts[0].strip() if texts else "",
+                        "lang": next((t for t in texts[1:] if "," in t or t in ("English", "Hindi", "Tamil", "Telugu", "Malayalam", "Kannada")), ""),
+                        "img": POSTER_BASE + file if file else ""})
+    return out
 
 
 def load(name, default):
@@ -101,8 +108,7 @@ def load(name, default):
 
 
 def write_if_changed(name, data, key):
-    old = load(name, {})
-    if old.get(key) == data[key]:
+    if load(name, {}).get(key) == data[key]:
         print(f"  {name}: no change")
         return
     (ROOT / name).write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
@@ -114,48 +120,42 @@ def main():
     today = date.today().isoformat()
     old_venues = {c["slug"]: c for c in load("venues.json", {"cities": []}).get("cities", [])}
     old_movies = {m["c"]: m for m in load("movies.json", {"movies": []}).get("movies", [])}
+    cities, listed, failures = [], {}, 0
 
-    cities, listed = [], {}
-    for slug, name in CITIES.items():
+    for slug, (name, *_rest) in CITIES.items():
         try:
             vs = venues_for(session, slug)
             cities.append({"slug": slug, "name": name, "venues": vs})
             print(f"  {slug}: {len(vs)} theatres")
         except Exception as e:
+            failures += 1
             print(f"  {slug}: theatres failed ({e}), keeping the old list")
             if slug in old_venues:
                 cities.append(old_venues[slug])
         time.sleep(PAUSE)
-        for upcoming, page in ((False, f"explore/movies-{slug}"), (True, f"explore/upcoming-movies-{slug}")):
+        for upcoming in (False, True):
             try:
-                for it in item_list(get(session, f"https://in.bookmyshow.com/{page}")):
+                found = movies_for(session, slug, upcoming)
+                for it in found:
                     m = listed.setdefault(it["c"], {**it, "up": upcoming, "cities": []})
                     m["up"] = m["up"] and upcoming          # in cinemas anywhere wins over coming soon
+                    m["img"] = m["img"] or it["img"]
                     if slug not in m["cities"]:
                         m["cities"].append(slug)
+                print(f"  {slug}: {len(found)} movies {'coming soon' if upcoming else 'in cinemas'}")
             except Exception as e:
-                print(f"  {page}: failed ({e})")
+                failures += 1
+                print(f"  {slug}: {'upcoming' if upcoming else 'current'} movies failed ({e})")
             time.sleep(PAUSE)
 
-    movies, fetched = {}, 0
-    for code, m in listed.items():
-        prev = old_movies.get(code, {})
-        img = prev.get("img", "")
-        if not img and fetched < MAX_NEW_POSTERS:
-            try:
-                img = poster(session, m["cities"][0], m["s"], code)
-            except Exception as e:
-                print(f"  poster {code}: failed ({e})")
-            fetched += 1
-            time.sleep(PAUSE)
-        movies[code] = {"c": code, "t": m["t"] or prev.get("t", ""), "s": m["s"], "img": img, "up": m["up"],
-                        "cities": m["cities"], "seen": today}
+    movies = {code: {"c": code, "t": m["t"], "s": m["s"], "img": m["img"] or old_movies.get(code, {}).get("img", ""),
+                     "lang": m["lang"], "up": m["up"], "cities": m["cities"], "seen": today} for code, m in listed.items()}
     cutoff = (date.today() - timedelta(days=KEEP_DAYS)).isoformat()
-    for code, prev in old_movies.items():           # keep recently listed movies that dropped off the top lists
+    for code, prev in old_movies.items():           # keep recently listed movies that dropped off the lists
         if code not in movies and prev.get("seen", "") >= cutoff:
             movies[code] = prev
     ordered = sorted(movies.values(), key=lambda m: (m["seen"] != today, m["up"], m["t"].lower()))
-    print(f"  movies: {len(ordered)} ({fetched} posters fetched)")
+    print(f"  movies: {len(ordered)} ({sum(1 for m in ordered if m['img'])} with posters), {failures} failed requests")
 
     write_if_changed("venues.json", {"generated": today, "cities": cities}, "cities")
     write_if_changed("movies.json", {"generated": today, "movies": ordered}, "movies")
