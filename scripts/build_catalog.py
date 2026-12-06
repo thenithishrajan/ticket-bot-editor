@@ -9,11 +9,13 @@ Uses BookMyShow's own JSON APIs (the same ones its website calls), which also wo
   /api/explore/v1/discover/upcoming-movies-<city>   movies coming soon
 A city that fails keeps its previous data, so a bad run never empties the editor.
 """
+import base64
 import json
 import random
 import re
 import time
-from datetime import date, timedelta
+import urllib.parse
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from curl_cffi import requests as cr
@@ -35,6 +37,7 @@ CITIES = {  # slug: (name, region code, lat, lon)
     "pune": ("Pune", "PUNE", "18.5204", "73.8567"),
 }
 KEEP_DAYS = 30   # keep a movie this long after it was last listed
+MAX_REL_LOOKUPS = 150  # per run; a movie's release date is looked up once and then reused
 PAUSE = 1.0
 BMS_ID = f"1.{random.randint(10**8, 10**9 - 1)}.{int(time.time() * 1000)}"
 
@@ -79,6 +82,39 @@ def venues_for(session, slug):
             for v in sorted(vs, key=lambda v: v["VenueName"].lower())]
 
 
+def overlay_date(image_url):
+    """Coming-soon posters carry their release date as caption text, base64 in the image URL ('ie-…')."""
+    for m in re.finditer(r"ie-([A-Za-z0-9%=_-]+)", image_url):
+        try:
+            txt = base64.b64decode(urllib.parse.unquote(m.group(1)) + "==").decode("utf-8", "ignore")
+        except ValueError:
+            continue
+        d = re.search(r"(\d{1,2}),?\s+([A-Za-z]{3})[a-z]*,?\s+(\d{4})", txt)
+        if d:
+            try:
+                return datetime.strptime(f"{d.group(1)} {d.group(2)} {d.group(3)}", "%d %b %Y").strftime("%Y%m%d")
+            except ValueError:
+                pass
+    return ""
+
+
+def first_show_date(session, slug, code):
+    """First open date in the movie's showtimes date strip: its release day, or today once it's running."""
+    _, rcode, lat, lon = CITIES[slug]
+    d = get_json(session, f"{API}/movies-data/v4/showtimes-by-event/primary-dynamic",
+                 {"eventCode": code, "dateCode": "", "isDesktop": "true", "regionCode": rcode, "xLocationShared": "false",
+                  "memberId": "", "lsId": "", "subCode": "", "lat": lat, "lon": lon},
+                 {**headers(rcode, lat, lon, f"https://in.bookmyshow.com/movies/{slug}/buytickets/{code}/"),
+                  "x-region-slug": slug, "x-location-selection": "manual"})
+    for w in ((d or {}).get("data") or {}).get("topStickyWidgets") or []:
+        if w.get("type") == "horizontal-block-list":
+            days = [it.get("id", "") for it in w.get("data") or [] if it.get("styleId") in ("date-selected", "date-default")]
+            days = [x for x in days if re.fullmatch(r"\d{8}", x)]
+            if days:
+                return min(days)
+    return ""
+
+
 def movies_for(session, slug, upcoming):
     _, code, lat, lon = CITIES[slug]
     page = ("upcoming-movies-" if upcoming else "movies-") + slug
@@ -95,6 +131,7 @@ def movies_for(session, slug, upcoming):
             img = (card.get("image") or {}).get("url") or ""
             file = img.rsplit("/", 1)[-1] if "discovery-catalog/events/" in img else ""
             out.append({"c": m.group(2).upper(), "s": m.group(1).lower(), "t": texts[0].strip() if texts else "",
+                        "rel": overlay_date(img) if upcoming else "",
                         "lang": next((t for t in texts[1:] if "," in t or t in ("English", "Hindi", "Tamil", "Telugu", "Malayalam", "Kannada")), ""),
                         "img": POSTER_BASE + file if file else ""})
     return out
@@ -140,6 +177,7 @@ def main():
                     m = listed.setdefault(it["c"], {**it, "up": upcoming, "cities": []})
                     m["up"] = m["up"] and upcoming          # in cinemas anywhere wins over coming soon
                     m["img"] = m["img"] or it["img"]
+                    m["rel"] = m.get("rel") or it.get("rel", "")
                     if slug not in m["cities"]:
                         m["cities"].append(slug)
                 print(f"  {slug}: {len(found)} movies {'coming soon' if upcoming else 'in cinemas'}")
@@ -148,14 +186,25 @@ def main():
                 print(f"  {slug}: {'upcoming' if upcoming else 'current'} movies failed ({e})")
             time.sleep(PAUSE)
 
-    movies = {code: {"c": code, "t": m["t"], "s": m["s"], "img": m["img"] or old_movies.get(code, {}).get("img", ""),
-                     "lang": m["lang"], "up": m["up"], "cities": m["cities"], "seen": today} for code, m in listed.items()}
+    movies, looked = {}, 0
+    for code, m in listed.items():
+        rel = m.get("rel") or old_movies.get(code, {}).get("rel", "")
+        if not rel and not m["up"] and looked < MAX_REL_LOOKUPS:
+            looked += 1
+            try:
+                rel = first_show_date(session, m["cities"][0], code)
+            except Exception as e:
+                print(f"  release date {code}: failed ({e})")
+            time.sleep(0.4)
+        movies[code] = {"c": code, "t": m["t"], "s": m["s"], "img": m["img"] or old_movies.get(code, {}).get("img", ""),
+                        "lang": m["lang"], "up": m["up"], "rel": rel, "cities": m["cities"], "seen": today}
     cutoff = (date.today() - timedelta(days=KEEP_DAYS)).isoformat()
     for code, prev in old_movies.items():           # keep recently listed movies that dropped off the lists
         if code not in movies and prev.get("seen", "") >= cutoff:
             movies[code] = prev
     ordered = sorted(movies.values(), key=lambda m: (m["seen"] != today, m["up"], m["t"].lower()))
-    print(f"  movies: {len(ordered)} ({sum(1 for m in ordered if m['img'])} with posters), {failures} failed requests")
+    print(f"  movies: {len(ordered)} ({sum(1 for m in ordered if m['img'])} with posters, {sum(1 for m in ordered if m.get('rel'))} with "
+          f"release dates, {looked} looked up), {failures} failed requests")
 
     write_if_changed("venues.json", {"generated": today, "cities": cities}, "cities")
     write_if_changed("movies.json", {"generated": today, "movies": ordered}, "movies")
