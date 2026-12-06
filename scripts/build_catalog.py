@@ -38,6 +38,7 @@ CITIES = {  # slug: (name, region code, lat, lon)
 }
 KEEP_DAYS = 30   # keep a movie this long after it was last listed
 MAX_REL_LOOKUPS = 150  # per run; a movie's release date is looked up once and then reused
+MAX_SCREEN_SCANS = 30  # per city: movies whose shows are read to learn theatres' screen names (e.g. "LUXON LED")
 PAUSE = 1.0
 BMS_ID = f"1.{random.randint(10**8, 10**9 - 1)}.{int(time.time() * 1000)}"
 
@@ -115,6 +116,31 @@ def first_show_date(session, slug, code):
     return ""
 
 
+def screens_from(session, slug, code):
+    """{venue code: {screen names}} from one movie's showtimes. Some theatres label each show's screen (screenAttr)."""
+    _, rcode, lat, lon = CITIES[slug]
+    d = get_json(session, f"{API}/movies-data/v4/showtimes-by-event/primary-dynamic",
+                 {"eventCode": code, "dateCode": "", "isDesktop": "true", "regionCode": rcode, "xLocationShared": "false",
+                  "memberId": "", "lsId": "", "subCode": "", "lat": lat, "lon": lon},
+                 {**headers(rcode, lat, lon, f"https://in.bookmyshow.com/movies/{slug}/buytickets/{code}/"),
+                  "x-region-slug": slug, "x-location-selection": "manual"})
+    out = {}
+    for w in ((d or {}).get("data") or {}).get("showtimeWidgets") or []:
+        if w.get("type") != "groupList":
+            continue
+        for g in w.get("data") or []:
+            for card in g.get("data") or []:
+                if card.get("type") != "venue-card":
+                    continue
+                vc = (card.get("additionalData") or {}).get("venueCode")
+                for st in card.get("showtimes") or []:
+                    name = st.get("screenAttr") or (st.get("additionalData") or {}).get("attributes") or ""
+                    name = " ".join(str(name).split()).upper()
+                    if vc and name and len(name) <= 40:
+                        out.setdefault(vc, set()).add(name)
+    return out
+
+
 def movies_for(session, slug, upcoming):
     _, code, lat, lon = CITIES[slug]
     page = ("upcoming-movies-" if upcoming else "movies-") + slug
@@ -170,6 +196,7 @@ def main():
             if slug in old_venues:
                 cities.append(old_venues[slug])
         time.sleep(PAUSE)
+        city_movies = []
         for upcoming in (False, True):
             try:
                 found = movies_for(session, slug, upcoming)
@@ -181,10 +208,29 @@ def main():
                     if slug not in m["cities"]:
                         m["cities"].append(slug)
                 print(f"  {slug}: {len(found)} movies {'coming soon' if upcoming else 'in cinemas'}")
+                if not upcoming:
+                    city_movies = [it["c"] for it in found]
             except Exception as e:
                 failures += 1
                 print(f"  {slug}: {'upcoming' if upcoming else 'current'} movies failed ({e})")
             time.sleep(PAUSE)
+        # screen names per theatre, from today's shows of this city's current movies, merged with what we knew
+        screens = {}
+        for code in city_movies[:MAX_SCREEN_SCANS]:
+            try:
+                for vc, names in screens_from(session, slug, code).items():
+                    screens.setdefault(vc, set()).update(names)
+            except Exception as e:
+                print(f"  screens {slug}/{code}: failed ({e})")
+            time.sleep(0.35)
+        known = {v["c"]: set(v.get("s") or []) for v in (old_venues.get(slug) or {}).get("venues", [])}
+        for city in cities:
+            if city["slug"] == slug:
+                for v in city["venues"]:
+                    names = sorted(known.get(v["c"], set()) | screens.get(v["c"], set()))
+                    if names:
+                        v["s"] = names
+                print(f"  {slug}: screen names for {sum(1 for v in city['venues'] if v.get('s'))} theatres")
 
     movies, looked = {}, 0
     for code, m in listed.items():
