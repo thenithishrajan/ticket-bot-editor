@@ -11,16 +11,16 @@
 <style>
 /*
 VOICE: a quiet, exact box-office console; premium through restraint.
-IDEA: every movie is a cinema ticket: a stub (city, title, dates) torn from a body (what to watch).
-PICTURE: the ticket cards themselves, with a perforated seam and notches.
-COLOUR and TYPE: ink-black ground, one projector-blue accent, system UI type (SF / Roboto / Segoe).
+IDEA: every movie is a cinema ticket: a poster header torn along a perforation from the details below.
+PICTURE: the ticket cards, each with the film's own artwork as its header.
+COLOUR and TYPE: ink-black ground, one projector-blue accent, star-gold only for favourites; system UI type.
 LAYOUT: one centred column, sticky glass bar with Save, tickets, add-ticket, recent checks.
 */
 :root{color-scheme:dark;--bg:#0b0c10;--s1:#13151b;--s2:#1a1d25;--s3:#232733;--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.14);
---ink:#f3f4f6;--mut:#9095a3;--dim:#646a78;--acc:#6ea8fe;--acc-ink:#0b1424;--acc-soft:rgba(110,168,254,.14);--ok:#3ecf8e;--bad:#ff6b6b;--warn:#f5b84a;
---r:18px;--shadow:0 1px 0 rgba(255,255,255,.04) inset,0 18px 40px -24px rgba(0,0,0,.8)}
+--ink:#f3f4f6;--mut:#9095a3;--dim:#646a78;--acc:#6ea8fe;--acc-ink:#0b1424;--acc-soft:rgba(110,168,254,.14);--ok:#3ecf8e;--bad:#ff6b6b;--warn:#f5b84a;--star:#f7c948;
+--r:20px;--shadow:0 1px 0 rgba(255,255,255,.04) inset,0 22px 44px -26px rgba(0,0,0,.85)}
 @media (prefers-color-scheme:light){:root{color-scheme:light;--bg:#f5f5f2;--s1:#ffffff;--s2:#f3f3f0;--s3:#e8e8e4;--line:rgba(10,12,16,.09);--line2:rgba(10,12,16,.16);
---ink:#111318;--mut:#5d6270;--dim:#8a8f9b;--acc:#2f6fe4;--acc-ink:#fff;--acc-soft:rgba(47,111,228,.1);--shadow:0 1px 2px rgba(10,12,16,.04),0 18px 40px -28px rgba(10,12,16,.35)}}
+--ink:#111318;--mut:#5d6270;--dim:#8a8f9b;--acc:#2f6fe4;--acc-ink:#fff;--acc-soft:rgba(47,111,228,.1);--star:#e0a800;--shadow:0 1px 2px rgba(10,12,16,.04),0 22px 44px -30px rgba(10,12,16,.4)}}
 :root[data-theme=dark]{color-scheme:dark}:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -29,7 +29,6 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 -apple-syste
 button,input,select{font:inherit;color:inherit}
 a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
 .wrap{max-width:860px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-left))}
-/* bar */
 .bar{position:sticky;top:0;z-index:20;backdrop-filter:saturate(1.4) blur(16px);-webkit-backdrop-filter:saturate(1.4) blur(16px);background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
 .bar .wrap{display:flex;align-items:center;gap:12px;height:60px}
 .brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:-.01em;font-size:16px;margin-right:auto}
@@ -40,38 +39,39 @@ a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
 @keyframes pulse{to{opacity:.3}}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--line2);background:var(--s2);cursor:pointer;font-weight:560;font-size:14px;white-space:nowrap;transition:background .15s,border-color .15s,transform .1s}
 .btn:hover{background:var(--s3)}.btn:active{transform:scale(.98)}
-.btn.primary{background:var(--acc);border-color:transparent;color:var(--acc-ink)}
-.btn.primary:hover{filter:brightness(1.07)}
+.btn.primary{background:var(--acc);border-color:transparent;color:var(--acc-ink)}.btn.primary:hover{filter:brightness(1.07)}
 .btn:disabled{opacity:.45;cursor:default;transform:none}
 .btn.ghost{background:transparent;border-color:transparent;color:var(--mut)}.btn.ghost:hover{background:var(--s2);color:var(--ink)}
-.btn.icon{width:40px;padding:0}
-.btn .s{display:none}
+.btn.icon{width:40px;padding:0}.btn .s{display:none}
+.linkbtn{background:none;border:0;padding:0;color:var(--acc);cursor:pointer;font-size:13px;font-weight:560}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-/* hero */
 .hero{padding:40px 0 22px}
 .hero h1{font-size:clamp(30px,5vw,40px);line-height:1.05;letter-spacing:-.025em;margin:0 0 10px;font-weight:700;text-wrap:balance}
-.hero p{margin:0;color:var(--mut);max-width:60ch}
-/* tickets */
-.tickets{display:grid;gap:18px}
-.ticket{position:relative;display:grid;grid-template-columns:168px minmax(0,1fr);background:var(--s1);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.hero p{margin:0;color:var(--mut);max-width:62ch}
+.tickets{display:grid;gap:22px}
+.ticket{position:relative;background:var(--s1);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);overflow:hidden}
 .ticket.new{animation:rise .35s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(8px)}}
-.stub{position:relative;padding:20px 18px;border-right:2px dashed var(--line2);display:flex;flex-direction:column;gap:6px;background:linear-gradient(180deg,var(--acc-soft),transparent 70%);border-radius:var(--r) 0 0 var(--r)}
-.stub::before,.stub::after{content:"";position:absolute;right:-11px;width:20px;height:20px;border-radius:50%;background:var(--bg);border:1px solid var(--line)}
-.stub::before{top:-11px;clip-path:inset(50% 0 0 0)}.stub::after{bottom:-11px;clip-path:inset(0 0 50% 0)}
-.stub .city{font-size:11.5px;font-weight:650;color:var(--acc);letter-spacing:.04em}
-.stub .title{font-size:19px;font-weight:700;line-height:1.15;letter-spacing:-.015em;text-wrap:balance;word-break:break-word}
-.stub .meta{margin-top:auto;color:var(--mut);font-size:13px;display:grid;gap:2px}
-.stub .meta b{color:var(--ink);font-weight:600}
-.body{padding:18px 20px 14px;display:grid;gap:16px}
-.field{display:grid;gap:7px}
-.field>.lab{font-size:12.5px;color:var(--mut);font-weight:560;display:flex;justify-content:space-between;gap:8px}
+.banner{position:relative;height:178px;background:radial-gradient(120% 140% at 0% 0%,color-mix(in srgb,var(--acc) 38%,#0b0c10),#0b0c10 70%);color:#fff;overflow:hidden}
+.banner img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(1.02)}
+.banner .shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,7,10,.05) 0%,rgba(6,7,10,.35) 45%,rgba(6,7,10,.88) 100%)}
+.bn{position:absolute;left:22px;right:22px;bottom:16px;display:grid;gap:3px}
+.bn .where{font-size:11.5px;font-weight:650;letter-spacing:.06em;color:rgba(255,255,255,.78)}
+.bn .title{font-size:clamp(22px,3.4vw,28px);font-weight:750;letter-spacing:-.02em;line-height:1.1;text-wrap:balance;text-shadow:0 2px 18px rgba(0,0,0,.45)}
+.bn .meta{font-size:13.5px;color:rgba(255,255,255,.82)}
+.badge{position:absolute;top:14px;left:16px;height:24px;padding:0 10px;border-radius:99px;font-size:11.5px;font-weight:650;display:inline-flex;align-items:center;background:rgba(10,12,16,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;border:1px solid rgba(255,255,255,.18)}
+.perf{position:relative;height:0;border-top:2px dashed var(--line2);margin:0 20px}
+.perf::before,.perf::after{content:"";position:absolute;top:-12px;width:22px;height:22px;border-radius:50%;background:var(--bg);border:1px solid var(--line)}
+.perf::before{left:-32px}.perf::after{right:-32px}
+.body{padding:20px 22px 14px;display:grid;gap:18px}
+.field{display:grid;gap:8px}
+.lab{font-size:12.5px;color:var(--mut);font-weight:560;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .lab .hint{color:var(--dim);font-weight:400}
 .in{height:44px;width:100%;border-radius:12px;border:1px solid var(--line);background:var(--s2);padding:0 13px;font-size:16px;transition:border-color .15s,background .15s}
 .in:hover{border-color:var(--line2)}.in:focus{outline:none;border-color:var(--acc);background:var(--s1)}
 select.in{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 18px) 19px,calc(100% - 13px) 19px;background-size:5px 5px;background-repeat:no-repeat;padding-right:34px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.row.pair{gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
 .chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 6px 0 12px;border-radius:99px;background:var(--s2);border:1px solid var(--line);font-size:13.5px;white-space:nowrap}
 .chip button{width:22px;height:22px;border-radius:50%;border:0;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center;font-size:15px;line-height:1}
@@ -79,39 +79,57 @@ select.in{appearance:none;background-image:linear-gradient(45deg,transparent 50%
 .chip.toggle{padding:0 12px;cursor:pointer;color:var(--mut)}
 .chip.toggle[aria-pressed=true]{background:var(--acc-soft);border-color:color-mix(in srgb,var(--acc) 45%,transparent);color:var(--ink)}
 .chip.toggle[aria-pressed=true]::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--acc)}
-.chip.add{padding:0 4px 0 4px;background:transparent;border-style:dashed}
+.chip.add{padding:0 4px;background:transparent;border-style:dashed}
 .chip.add input{border:0;background:transparent;height:30px;padding:0 6px;font-size:14px;width:150px;outline:none}
 .chip.add input::-webkit-calendar-picker-indicator{filter:invert(.6);cursor:pointer}
-/* theatre picker */
-.picker{position:relative}
+.movierow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px;border-radius:14px;background:var(--s2);border:1px solid var(--line)}
+.thumb{width:72px;height:40px;border-radius:8px;object-fit:cover;background:var(--s3);display:block}
+.movierow b{display:block;font-weight:620;font-size:15px;line-height:1.25}
+.movierow small{color:var(--dim);font-size:12px}
 .search{position:relative}
 .search svg{position:absolute;left:13px;top:13px;width:18px;height:18px;color:var(--dim);pointer-events:none}
 .search .in{padding-left:40px}
-.drop{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:15;max-height:300px;overflow:auto;background:var(--s1);border:1px solid var(--line2);border-radius:14px;box-shadow:0 24px 50px -20px rgba(0,0,0,.6);padding:6px}
-.opt{display:grid;gap:3px;padding:9px 11px;border-radius:10px;cursor:pointer}
+.tsearch{display:grid;grid-template-columns:minmax(0,190px) 44px minmax(0,1fr);gap:8px}
+.star{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--s2);cursor:pointer;display:grid;place-items:center;color:var(--dim);transition:color .15s,border-color .15s}
+.star:hover{border-color:var(--line2);color:var(--ink)}
+.star[aria-pressed=true]{color:var(--star);border-color:color-mix(in srgb,var(--star) 40%,transparent)}
+.star svg{width:18px;height:18px}
+.drop{margin-top:2px;max-height:330px;overflow:auto;background:var(--s1);border:1px solid var(--line2);border-radius:14px;padding:6px;box-shadow:0 18px 40px -24px rgba(0,0,0,.55)}
+.opt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 8px 8px 11px;border-radius:10px;cursor:pointer}
+.opt.m{grid-template-columns:auto minmax(0,1fr)}
 .opt:hover,.opt.on{background:var(--s2)}
-.opt .n{font-size:14.5px}.opt .f{font-size:12px;color:var(--dim)}
-.opt mark{background:transparent;color:var(--acc);font-weight:600}
-.opt.empty{color:var(--mut);cursor:default}
-.venues{display:grid;gap:8px;margin-top:2px}
-.venue{display:grid;gap:9px;padding:12px 12px 12px 14px;border-radius:14px;background:var(--s2);border:1px solid var(--line)}
-.venue .top{display:flex;align-items:flex-start;gap:10px}
+.opt .n{font-size:14.5px;line-height:1.3;display:block}.opt .f{font-size:12px;color:var(--dim);display:block}
+.opt mark{background:transparent;color:var(--acc);font-weight:650}
+.opt.all .n{font-weight:620}
+.opt.empty{color:var(--mut);cursor:default;display:block}
+.sep{font-size:11px;font-weight:650;letter-spacing:.06em;color:var(--dim);padding:8px 11px 4px}
+.vstar{width:34px;height:34px;border-radius:9px;border:0;background:transparent;cursor:pointer;color:var(--dim);display:grid;place-items:center;flex:none}
+.vstar:hover{background:var(--s3);color:var(--ink)}.vstar[aria-pressed=true]{color:var(--star)}
+.vstar svg{width:17px;height:17px}
+.tag{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:6px;font-size:11px;font-weight:650;margin-left:6px;vertical-align:1px}
+.tag.soon{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.groups{display:grid;gap:14px;margin-top:4px}
+.cname{font-size:11.5px;font-weight:650;letter-spacing:.06em;color:var(--acc);margin:0 0 7px 2px}
+.venues{display:grid;gap:8px}
+.venue{display:grid;gap:9px;padding:10px 10px 12px;border-radius:14px;background:var(--s2);border:1px solid var(--line)}
+.venue .top{display:flex;align-items:center;gap:6px}
 .venue .vn{font-weight:600;font-size:14.5px;line-height:1.3;margin-right:auto}
 .venue .vc{font-size:11.5px;color:var(--dim);font-weight:500;margin-left:6px}
+.venue .chips,.venue .note{padding-left:40px}
 .venue .chips .chip.toggle{height:28px;font-size:12.5px;background:var(--s1)}
 .venue .chips .chip.toggle[aria-pressed=true]{background:var(--acc-soft)}
 .venue .note{font-size:12px;color:var(--dim)}
-.x{width:30px;height:30px;flex:none;border-radius:9px;border:0;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center}
+.venue.all .vn,.venue.all .note{padding-left:12px}
+.x{width:34px;height:34px;flex:none;border-radius:9px;border:0;background:transparent;color:var(--mut);cursor:pointer;display:grid;place-items:center}
 .x:hover{background:var(--s3);color:var(--bad)}
-.empty-line{font-size:13px;color:var(--dim)}
 .extra{font-size:12.5px;color:var(--warn);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
-.foot{display:flex;gap:6px;justify-content:flex-end;border-top:1px solid var(--line);padding-top:10px;margin-top:2px}
+.foot{display:flex;gap:6px;justify-content:flex-end;border-top:1px solid var(--line);padding-top:10px}
 .foot .btn{height:34px;font-size:13px;padding:0 12px}
-.addt{width:100%;margin-top:18px;height:76px;border-radius:var(--r);border:1.5px dashed var(--line2);background:transparent;color:var(--mut);font-weight:600;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:border-color .15s,color .15s,background .15s}
+.addt{width:100%;margin-top:22px;height:76px;border-radius:var(--r);border:1.5px dashed var(--line2);background:transparent;color:var(--mut);font-weight:600;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:border-color .15s,color .15s,background .15s}
 .addt:hover{border-color:var(--acc);color:var(--ink);background:var(--acc-soft)}
+.fine{margin:12px 2px 0;color:var(--dim);font-size:12.5px;text-align:center}
 .emptystate{text-align:center;padding:34px 20px 8px;color:var(--mut)}
-.emptystate svg{width:120px;height:auto;margin:0 auto 12px;display:block;opacity:.9}
-/* runs */
+.emptystate svg{width:120px;height:auto;margin:0 auto 12px;display:block}
 .panel{margin:44px 0 18px}
 .panel h2{font-size:15px;margin:0 0 12px;font-weight:650;display:flex;align-items:center;justify-content:space-between}
 .runs{list-style:none;margin:0;padding:0;border:1px solid var(--line);border-radius:14px;background:var(--s1);overflow:hidden}
@@ -124,7 +142,6 @@ select.in{appearance:none;background-image:linear-gradient(45deg,transparent 50%
 details.text{margin:8px 0 60px}
 details.text summary{cursor:pointer;color:var(--mut);font-size:13.5px;padding:8px 0}
 details.text pre{margin:6px 0 0;padding:14px;border-radius:14px;background:var(--s1);border:1px solid var(--line);overflow:auto;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mut)}
-/* connect */
 .connect{max-width:560px;margin:48px auto 60px;background:var(--s1);border:1px solid var(--line);border-radius:22px;padding:28px;box-shadow:var(--shadow)}
 .connect h1{font-size:28px;letter-spacing:-.02em;margin:0 0 8px;line-height:1.1}
 .connect p{color:var(--mut);margin:0 0 18px}
@@ -135,21 +152,18 @@ details.text pre{margin:6px 0 0;padding:14px;border-radius:14px;background:var(-
 .remember{display:flex;align-items:center;gap:9px;color:var(--mut);font-size:14px;margin:12px 0 18px}
 .remember input{width:18px;height:18px;accent-color:var(--acc)}
 .err{color:var(--bad);font-size:14px;min-height:20px;margin:-6px 0 12px}
-/* banner + toast */
-.banner{margin:18px 0 0;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);background:color-mix(in srgb,var(--warn) 10%,transparent);font-size:14px}
-.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:40;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:14px;font-weight:560;display:flex;gap:14px;align-items:center;box-shadow:0 18px 40px -16px rgba(0,0,0,.6);transition:opacity .2s,transform .2s;max-width:calc(100% - 32px)}
-.toast.show{opacity:1;transform:translate(-50%,0)}
+.banner-note{margin:18px 0 0;padding:12px 14px;border-radius:14px;border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);background:color-mix(in srgb,var(--warn) 10%,transparent);font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:40;background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:12px;font-size:14px;font-weight:560;display:flex;gap:14px;align-items:center;box-shadow:0 18px 40px -16px rgba(0,0,0,.6);transition:opacity .2s,transform .2s;max-width:calc(100% - 32px);pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 .toast button{background:transparent;border:0;color:var(--acc);font-weight:650;cursor:pointer;padding:0}
 @media (prefers-color-scheme:light){.toast button{color:#8fb8ff}}
 @media (max-width:640px){
   .bar .wrap{gap:8px}.pill{display:none}.btn .l{display:none}.btn .s{display:inline}.bar .btn{padding:0 13px}
-  .ticket{grid-template-columns:minmax(0,1fr)}
-  .stub{border-right:0;border-bottom:2px dashed var(--line2);border-radius:var(--r) var(--r) 0 0;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end}
-  .stub .city{grid-column:1/-1}.stub .meta{margin:0;text-align:right}
-  .stub::before,.stub::after{top:auto;bottom:-11px;right:auto}
-  .stub::before{left:-11px;clip-path:inset(0 0 0 50%)}.stub::after{right:-11px;left:auto;clip-path:inset(0 50% 0 0)}
-  .row:not(.pair){grid-template-columns:minmax(0,1fr)}
-  .body{padding:16px}
+  .banner{height:158px}.bn{left:18px;right:18px}
+  .body{padding:18px 16px 12px}
+  .row{grid-template-columns:minmax(0,1fr)}
+  .tsearch{grid-template-columns:minmax(0,1fr) 44px}.tsearch .search{grid-column:1/-1}
+  .venue .chips,.venue .note{padding-left:4px}
   .connect{margin:24px 0;padding:22px;border-radius:18px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -168,7 +182,7 @@ details.text pre{margin:6px 0 0;padding:14px;border-radius:14px;background:var(-
   <section id="connect" hidden>
     <div class="connect">
       <h1>Connect to GitHub</h1>
-      <p>This page edits the movie list (<b>WATCHES</b>) of your private <b>ticket-bot</b> repo. It needs a token that can do only that.</p>
+      <p>This page edits the movie list of your private <b>ticket-bot</b> repo. It needs a token that can do only that.</p>
       <ol class="steps">
         <li><a id="tokenLink" href="#" target="_blank" rel="noopener">Create a fine-grained token</a> on GitHub.</li>
         <li><b>Repository access</b>: Only select repositories → <b>ticket-bot</b>.</li>
@@ -187,11 +201,12 @@ details.text pre{margin:6px 0 0;padding:14px;border-radius:14px;background:var(-
   <section id="app" hidden>
     <div class="hero">
       <h1>Your watch list</h1>
-      <p>Pick the movie, the exact theatres and screens, and the dates. ticket-bot checks BookMyShow on its schedule and messages you on Telegram the moment something opens.</p>
-      <div class="banner" id="banner" hidden></div>
+      <p>Pick a movie, the exact theatres and screens in any city, and the dates. ticket-bot checks BookMyShow on its schedule and messages you on Telegram the moment something opens.</p>
+      <div class="banner-note" id="note" hidden></div>
     </div>
     <div class="tickets" id="cards"></div>
     <button class="addt" id="addBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add a movie</button>
+    <p class="fine" id="catalogNote"></p>
     <section class="panel">
       <h2>Recent checks <a href="https://github.com/thenithishrajan/ticket-bot/actions/workflows/bms-checker.yml" target="_blank" rel="noopener" style="font-size:13px;font-weight:500">All runs ↗</a></h2>
       <ol class="runs" id="runs"><li><span class="st"></span><span class="what">Loading…</span><span></span></li></ol>
@@ -203,59 +218,57 @@ details.text pre{margin:6px 0 0;padding:14px;border-radius:14px;background:var(-
 
 <script>
 {
-const OWNER = "thenithishrajan", REPO = "ticket-bot", VAR = "WATCHES", WORKFLOW = "bms-checker.yml";
+const OWNER = "thenithishrajan", REPO = "ticket-bot", VAR = "WATCHES", STARS = "EDITOR_STARS", WORKFLOW = "bms-checker.yml";
 const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
 const TOKEN_URL = "https://github.com/settings/personal-access-tokens/new?name=ticket-bot-editor&description=Edit+the+ticket-bot+movie+list&target_name=" + OWNER + "&expires_in=none&actions=write&variables=write";
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const store = { get(k){ try { return localStorage.getItem(k) ?? sessionStorage.getItem(k); } catch { return null; } },
-  set(k, v, keep){ try { (keep ? localStorage : sessionStorage).setItem(k, v); (keep ? sessionStorage : localStorage).removeItem(k); } catch {} },
+const ls = { get(k){ try { return localStorage.getItem(k) ?? sessionStorage.getItem(k); } catch { return null; } },
+  set(k, v, keep = true){ try { (keep ? localStorage : sessionStorage).setItem(k, v); (keep ? sessionStorage : localStorage).removeItem(k); } catch {} },
   del(k){ try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch {} } };
 const demo = location.hash === "#demo";
-const S = { token: null, watches: [], loadedAt: null, savedText: "", catalog: { cities: [] }, people: new Set(), parseError: null, open: null };
+const S = { token: null, cards: [], savedText: "", loadedAt: null, cities: [], movies: [], people: new Set(),
+  stars: { cities: [], venues: [] }, parseError: null, open: null, quiet: false };
+const ICON = {
+  x: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>',
+  star: on => `<svg viewBox="0 0 24 24" fill="${on ? "currentColor" : "none"}" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/></svg>`,
+};
 
 /* ---------- GitHub ---------- */
 async function gh(path, opts = {}) {
-  const r = await fetch(path.startsWith("http") ? path : API + path, { ...opts, headers: {
-    "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
+  const r = await fetch(API + path, { ...opts, headers: { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28",
     "Authorization": "Bearer " + S.token, ...(opts.body ? { "Content-Type": "application/json" } : {}) } });
   if (r.status === 204) return { status: 204 };
   let data = null; try { data = await r.json(); } catch {}
   return { status: r.status, data };
 }
-async function loadVariable() {
-  const r = await gh(`/actions/variables/${VAR}`);
+async function readVar(name) {
+  const r = await gh(`/actions/variables/${name}`);
   if (r.status === 404) return { value: "", updated: null };
   if (r.status !== 200) throw new Error(r.status === 401 ? "bad-token" : r.status === 403 ? "no-permission" : "HTTP " + r.status);
   return { value: r.data.value || "", updated: r.data.updated_at };
 }
-async function writeVariable(text) {
-  if (!text) { const r = await gh(`/actions/variables/${VAR}`, { method: "DELETE" }); return r.status === 204 || r.status === 404; }
-  let r = await gh(`/actions/variables/${VAR}`, { method: "PATCH", body: JSON.stringify({ name: VAR, value: text }) });
-  if (r.status === 404) r = await gh(`/actions/variables`, { method: "POST", body: JSON.stringify({ name: VAR, value: text }) });
+async function writeVar(name, text) {
+  if (!text) { const r = await gh(`/actions/variables/${name}`, { method: "DELETE" }); return r.status === 204 || r.status === 404; }
+  let r = await gh(`/actions/variables/${name}`, { method: "PATCH", body: JSON.stringify({ name, value: text }) });
+  if (r.status === 404) r = await gh(`/actions/variables`, { method: "POST", body: JSON.stringify({ name, value: text }) });
   if (r.status === 204 || r.status === 201) return true;
   throw new Error(r.data?.message || "HTTP " + r.status);
 }
 
-/* ---------- WATCHES text <-> model ---------- */
+/* ---------- WATCHES text <-> cards ---------- */
 const FIELDS = ["name", "url", "region", "dates", "venues", "time", "notify"];
-function unquote(v) {
-  v = v.trim();
+function unquote(v) { v = v.trim();
   if (v.startsWith('"')) { try { return JSON.parse(v); } catch { return v.slice(1, -1); } }
   if (v.startsWith("'")) return v.slice(1, -1).replace(/''/g, "'");
   if (v.startsWith("[") && v.endsWith("]")) return v.slice(1, -1).split(",").map(x => unquote(x)).filter(Boolean).join(",");
-  return v;
-}
-function stripComment(line) {
-  let q = null;
-  for (let i = 0; i < line.length; i++) {
-    const c = line[i];
+  return v; }
+function stripComment(line) { let q = null;
+  for (let i = 0; i < line.length; i++) { const c = line[i];
     if (q) { if (c === q) q = null; continue; }
-    if (c === '"' || c === "'") q = c;
-    else if (c === "#" && (i === 0 || /\s/.test(line[i - 1]))) return line.slice(0, i);
-  }
-  return line;
-}
+    if (c === '"' || c === "'") q = c; else if (c === "#" && (i === 0 || /\s/.test(line[i - 1]))) return line.slice(0, i); }
+  return line; }
 function splitFlow(s) { const out = []; let cur = "", q = null, d = 0;
   for (const c of s) { if (q) { cur += c; if (c === q) q = null; continue; }
     if (c === '"' || c === "'") q = c; if (c === "[") d++; if (c === "]") d--;
@@ -265,128 +278,165 @@ function parseText(text) {
   const items = []; let cur = null;
   for (const raw of String(text).split(/\r?\n/)) {
     const line = stripComment(raw).replace(/\s+$/, "");
-    if (!line.trim()) continue;
-    if (/^watches:\s*(\[\s*\])?$/.test(line.trim())) continue;
+    if (!line.trim() || /^watches:\s*(\[\s*\])?$/.test(line.trim())) continue;
     let m = line.match(/^\s*-\s*(.*)$/);
     if (m) { cur = {}; items.push(cur); const rest = m[1].trim();
       if (rest.startsWith("{")) { for (const kv of splitFlow(rest.replace(/^\{|\}$/g, ""))) { const [k, ...v] = kv.split(":"); cur[k.trim()] = unquote(v.join(":")); } continue; }
-      if (!rest) continue; m = rest.match(/^([A-Za-z_]+):\s*(.*)$/); if (!m) throw new Error("Can't read: " + raw.trim()); cur[m[1]] = unquote(m[2]); continue; }
+      if (!rest) continue; m = rest.match(/^([A-Za-z_]+):\s*(.*)$/); if (!m) throw new Error("can't read “" + raw.trim() + "”"); cur[m[1]] = unquote(m[2]); continue; }
     m = line.match(/^\s+([A-Za-z_]+):\s*(.*)$/);
     if (m && cur) { cur[m[1]] = unquote(m[2]); continue; }
-    throw new Error("Can't read: " + raw.trim());
+    throw new Error("can't read “" + raw.trim() + "”");
   }
-  return items.filter(o => o.url).map(toModel);
+  return items.filter(o => o.url);
 }
 function ymd(d) { return d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0"); }
-function expandDates(s) {
-  s = String(s || "").trim(); if (!s) return [];
+function toDate(s) { return new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)); }
+function expandDates(s) { s = String(s || "").trim(); if (!s) return [];
   const r = s.match(/^(\d{4}-?\d{2}-?\d{2})\s*(?:to|-)\s*(\d{4}-?\d{2}-?\d{2})$/);
   if (r) { const a = toDate(r[1].replace(/-/g, "")), b = toDate(r[2].replace(/-/g, "")), out = [];
     for (let d = new Date(a); d <= b && out.length < 62; d.setDate(d.getDate() + 1)) out.push(ymd(d)); return out; }
   if (/^today/i.test(s)) return [s];
-  return s.split(/[,;\s]+/).map(x => x.replace(/-/g, "")).filter(x => /^\d{8}$/.test(x));
-}
+  return s.split(/[,;\s]+/).map(x => x.replace(/-/g, "")).filter(x => /^\d{8}$/.test(x)); }
 function clock(t) { const m = String(t).trim().toLowerCase().match(/^(\d{1,2})(?::?(\d{2}))?\s*(am|pm)?$/); if (!m) return null;
   let h = +m[1], mi = +(m[2] || 0); if (m[3] === "pm" && h < 12) h += 12; if (m[3] === "am" && h === 12) h = 0;
   if (h > 24 || mi > 59) return null; return String(h % 24).padStart(2, "0") + ":" + String(mi).padStart(2, "0"); }
-function toModel(o) {
-  const extra = {}; for (const k in o) if (!FIELDS.includes(k) && o[k]) extra[k] = o[k];
-  let from = "", to = ""; const t = (o.time || "").split("-");
-  if (o.time) { if (t.length === 2 && clock(t[0]) && clock(t[1])) { from = clock(t[0]); to = clock(t[1]); } else extra.time = o.time; }
-  const region = o.region || cityFromUrl(o.url) || "";
-  return { name: o.name || "", url: o.url, region, dates: expandDates(o.dates), from, to,
-    venues: String(o.venues || "").split(/[,;]+/).map(p => p.trim()).filter(Boolean).map(p => { const [c, f] = p.split(":"); return { c: c.trim().toUpperCase(), f: (f || "").split("|").map(x => x.trim()).filter(Boolean) }; }),
-    notify: String(o.notify || "").split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean), extra };
+function names(s) { return String(s || "").split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(Boolean); }
+function venueList(s) { return String(s || "").split(/[,;]+/).map(p => p.trim()).filter(Boolean)
+  .map(p => { const [c, f] = p.split(":"); return { c: c.trim().toUpperCase(), f: (f || "").split("|").map(x => x.trim()).filter(Boolean) }; }); }
+function buildCards(raws) {
+  const cards = [];
+  for (const o of raws) {
+    const code = eventCode(o.url), city = String(o.region || cityFromUrl(o.url) || "").toLowerCase();
+    const extra = {}; for (const k in o) if (!FIELDS.includes(k) && o[k]) extra[k] = o[k];
+    let from = "", to = ""; const t = String(o.time || "").split("-");
+    if (o.time) { if (t.length === 2 && clock(t[0]) && clock(t[1])) { from = clock(t[0]); to = clock(t[1]); } else extra.time = o.time; }
+    const dates = expandDates(o.dates), notify = names(o.notify);
+    const key = [code, dates.join(","), from + "-" + to, notify.join(","), JSON.stringify(extra)].join("|");
+    let c = cards.find(x => x._key === key);
+    if (!c) { const m = movieOf(code); c = { _key: key, code, slug: slugFromUrl(o.url) || m?.s || "", url: o.url, dates, from, to, notify, extra, picks: [], names: {} }; cards.push(c); }
+    if (city) { c.names[city] = o.name || ""; const vs = venueList(o.venues);
+      if (vs.length) vs.forEach(v => c.picks.push({ city, c: v.c, f: v.f })); else c.picks.push({ city, c: "*", f: [] }); }
+  }
+  return cards;
 }
-function toText(ws) {
-  if (!ws.length) return "";
-  let out = "watches:\n";
-  for (const w of ws) {
-    const rows = [["name", w.name], ["url", w.url], ["region", w.region], ["dates", w.dates.join(",")],
-      ["venues", w.venues.map(v => v.c + (v.f.length ? ":" + v.f.join("|") : "")).join(", ")],
-      ["time", w.from && w.to ? `${w.from}-${w.to}` : ""], ["notify", w.notify.join(", ")], ...Object.entries(w.extra)];
+function cardCities(c) { return [...new Set(c.picks.map(p => p.city))]; }
+function cardsToText(cards) {
+  const used = new Set(); cards.forEach(c => Object.values(c.names).forEach(n => n && used.add(n)));
+  let out = "";
+  for (const c of cards) for (const city of cardCities(c)) {
+    let name = c.names[city];
+    if (!name) { const base = (c.slug || c.code.toLowerCase() || "movie") + "-" + city.split("-")[0]; name = base; let k = 2; while (used.has(name)) name = base + "-" + k++; used.add(name); c.names[city] = name; }
+    const all = c.picks.some(p => p.city === city && p.c === "*");
+    const venues = all ? "" : c.picks.filter(p => p.city === city).map(p => p.c + (p.f.length ? ":" + p.f.join("|") : "")).join(", ");
+    const url = c.slug && c.code ? `https://in.bookmyshow.com/movies/${city}/${c.slug}/${c.code}` : (c.url || c.code);
+    const rows = [["name", name], ["url", url], ["region", city], ["dates", c.dates.join(",")], ["venues", venues],
+      ["time", c.from && c.to ? `${c.from}-${c.to}` : ""], ["notify", c.notify.join(", ")], ...Object.entries(c.extra)];
     let first = true;
     for (const [k, v] of rows) { if (!v) continue; out += (first ? "  - " : "    ") + k + ": " + JSON.stringify(String(v)) + "\n"; first = false; }
   }
-  return out;
+  return out ? "watches:\n" + out : "";
 }
 
-/* ---------- movie link helpers ---------- */
+/* ---------- lookups ---------- */
 function eventCode(u) { return (String(u).match(/ET\d{8,}/i) || [""])[0].toUpperCase(); }
-function cityFromUrl(u) { const m = String(u).match(/\/movies\/([a-z-]+)\//i); return m ? m[1].toLowerCase() : ""; }
+function cityFromUrl(u) { const m = String(u).match(/\/movies\/([a-z-]+)\//i) || String(u).match(/bookmyshow\.com\/([a-z-]+)\/movies\//i); return m ? m[1].toLowerCase() : ""; }
 function slugFromUrl(u) { const p = String(u).split(/[/?#]/).filter(Boolean); const i = p.findIndex(x => /^ET\d{8,}$/i.test(x));
-  const s = i > 0 ? p[i - 1] : ""; return s && !/^(movies|buytickets)$/i.test(s) && s.toLowerCase() !== cityFromUrl(u) ? s.toLowerCase() : ""; }
-function titleOf(w) { const s = slugFromUrl(w.url) || w.name; return s ? s.replace(/-/g, " ").replace(/\b\w/g, c => c.toUpperCase()) : "New movie"; }
-function cityOf(slug) { return S.catalog.cities.find(c => c.slug === slug); }
-function venueOf(w, code) { return cityOf(w.region)?.venues.find(v => v.c === code); }
-function toDate(s) { return new Date(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)); }
+  const s = i > 0 ? p[i - 1].toLowerCase() : ""; return s && !["movies", "buytickets"].includes(s) && s !== cityFromUrl(u) ? s : ""; }
+function movieOf(code) { return S.movies.find(m => m.c === code); }
+function cityOf(slug) { return S.cities.find(c => c.slug === slug); }
+function cityName(slug) { return cityOf(slug)?.name || String(slug).replace(/-/g, " ").replace(/\b\w/g, x => x.toUpperCase()); }
+function venueOf(city, code) { return cityOf(city)?.venues.find(v => v.c === code); }
+function titleOf(c) { return movieOf(c.code)?.t || (c.slug ? c.slug.replace(/-/g, " ").replace(/\b\w/g, x => x.toUpperCase()) : c.code || "New movie"); }
+function imgOf(code, w, h) { const u = movieOf(code)?.img || ""; return u ? u.replace("/discovery-catalog/events/", `/discovery-catalog/events/tr:w-${w},h-${h}/`) : ""; }
 function fmtDate(s, long) { if (!/^\d{8}$/.test(s)) return s; return toDate(s).toLocaleDateString("en-IN", long ? { weekday: "short", day: "numeric", month: "short" } : { day: "numeric", month: "short" }); }
-function autoName(w, i) {
-  const base = (slugFromUrl(w.url) || eventCode(w.url).toLowerCase() || "movie") + (w.region ? "-" + w.region.split("-")[0] : "");
-  let n = base, k = 2; while (S.watches.some((x, j) => j !== i && x.name === n)) n = base + "-" + k++;
-  return n;
-}
-function todayIso() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
 function fmt12(t) { if (!t) return ""; const [h, m] = t.split(":").map(Number); return ((h % 12) || 12) + (m ? ":" + String(m).padStart(2, "0") : "") + (h < 12 ? "am" : "pm"); }
+function todayIso() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
+const starredCity = s => S.stars.cities.includes(s), starredVenue = c => S.stars.venues.includes(c);
+function defaultCity(c) { return c._city || S.stars.cities[0] || ls.get("tb_city") || c.picks[0]?.city || S.cities[0]?.slug || ""; }
 
 /* ---------- render ---------- */
-const ICON_X = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
-const ICON_SEARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>';
-function stub(w) {
-  const city = cityOf(w.region)?.name || w.region || "Pick a city";
-  const d = w.dates.length ? w.dates.slice(0, 3).map(x => fmtDate(x)).join(" · ") + (w.dates.length > 3 ? ` +${w.dates.length - 3}` : "") : "Every open date";
-  const v = w.venues.length ? `${w.venues.length} theatre${w.venues.length > 1 ? "s" : ""}` : "All theatres";
-  return `<div class="city">${esc(city.toUpperCase())}</div><div class="title">${esc(titleOf(w))}</div>
-    <div class="meta"><b>${esc(d)}</b><span>${esc(v)}${w.from && w.to ? " · " + esc(fmt12(w.from) + "–" + fmt12(w.to)) : ""}</span></div>`;
+function banner(c) {
+  const m = movieOf(c.code), cities = cardCities(c);
+  const where = cities.length ? cities.map(cityName).join(" · ").toUpperCase() : "PICK THEATRES BELOW";
+  const nV = c.picks.filter(p => p.c !== "*").length, alls = c.picks.filter(p => p.c === "*").length;
+  const theatres = [nV ? `${nV} theatre${nV > 1 ? "s" : ""}` : "", alls ? `all theatres in ${alls} cit${alls > 1 ? "ies" : "y"}` : ""].filter(Boolean).join(" + ");
+  const dates = c.dates.length ? c.dates.slice(0, 3).map(d => fmtDate(d)).join(", ") + (c.dates.length > 3 ? ` +${c.dates.length - 3}` : "") : "every open date";
+  const img = imgOf(c.code, 1280, 720), img2 = imgOf(c.code, 640, 360);
+  return `${img ? `<img src="${esc(img2)}" srcset="${esc(img2)} 640w, ${esc(img)} 1280w" sizes="(max-width: 640px) 100vw, 860px" alt="" loading="lazy" decoding="async">` : ""}
+    <div class="shade"></div>${m ? `<span class="badge">${m.up ? "Coming soon" : "In cinemas"}</span>` : ""}
+    <div class="bn"><div class="where">${esc(where)}</div><div class="title">${esc(c.code ? titleOf(c) : "New movie")}</div>
+    <div class="meta">${esc([dates, theatres, c.from && c.to ? fmt12(c.from) + "–" + fmt12(c.to) : ""].filter(Boolean).join(" · "))}</div></div>`;
 }
-function venueRow(w, v, vi) {
-  const info = venueOf(w, v.c), fmts = info?.f || [];
-  const chips = fmts.map(f => `<button class="chip toggle" data-act="fmt" data-v="${vi}" data-f="${esc(f)}" aria-pressed="${v.f.includes(f)}">${esc(f)}</button>`).join("")
-    + v.f.filter(f => !fmts.includes(f)).map(f => `<button class="chip toggle" data-act="fmt" data-v="${vi}" data-f="${esc(f)}" aria-pressed="true">${esc(f)}</button>`).join("");
-  return `<div class="venue"><div class="top"><div class="vn">${esc(info?.n || v.c)}<span class="vc">${esc(v.c)}</span></div>
-    <button class="x" data-act="rmvenue" data-v="${vi}" aria-label="Remove theatre">${ICON_X}</button></div>
-    ${chips ? `<div class="chips">${chips}</div><div class="note">${v.f.length ? "Only these screens" : "Any screen · tap a format to narrow"}</div>` : `<div class="note">Any screen</div>`}</div>`;
+function movieField(c) {
+  if (c.code) { const t = imgOf(c.code, 160, 90), m = movieOf(c.code);
+    return `<div class="field"><span class="lab">Movie</span><div class="movierow">${t ? `<img class="thumb" src="${esc(t)}" alt="">` : `<span class="thumb"></span>`}
+      <div><b>${esc(titleOf(c))}</b><small>${m ? (m.up ? "Coming soon" : "In cinemas") + " · " : ""}${esc(c.code)}</small></div>
+      <button class="btn ghost" data-act="changemovie">Change</button></div></div>`; }
+  return `<div class="field"><span class="lab">Movie <button class="linkbtn" data-act="paste">${c._paste ? "Search instead" : "Paste a link instead"}</button></span>
+    ${c._paste ? `<input class="in" data-f="url" placeholder="https://in.bookmyshow.com/movies/coimbatore/…/ET00…" inputmode="url" spellcheck="false" autocapitalize="off">`
+      : `<div class="search">${ICON.search}<input class="in" data-act="msearch" placeholder="Search movies in cinemas or coming soon" autocomplete="off" spellcheck="false"></div><div class="drop" data-kind="m" hidden></div>`}</div>`;
 }
-function card(w, i) {
-  const cities = S.catalog.cities.map(c => `<option value="${esc(c.slug)}"${c.slug === w.region ? " selected" : ""}>${esc(c.name)}</option>`).join("")
-    + (w.region && !cityOf(w.region) ? `<option value="${esc(w.region)}" selected>${esc(w.region)}</option>` : "");
-  const people = [...S.people].map(p => `<button class="chip toggle" data-act="person" data-p="${esc(p)}" aria-pressed="${w.notify.includes(p)}">${esc(p)}</button>`).join("");
-  const extra = Object.entries(w.extra).map(([k, v]) => `<span class="chip">${esc(k)}: ${esc(v)}<button data-act="rmextra" data-k="${esc(k)}" aria-label="Remove">×</button></span>`).join("");
-  return `<article class="ticket${w._new ? " new" : ""}" data-i="${i}">
-    <div class="stub">${stub(w)}</div>
+function cityOptions(sel) {
+  const st = S.cities.filter(c => starredCity(c.slug)), rest = S.cities.filter(c => !starredCity(c.slug));
+  const o = c => `<option value="${esc(c.slug)}"${c.slug === sel ? " selected" : ""}>${starredCity(c.slug) ? "★ " : ""}${esc(c.name)}</option>`;
+  return (st.length ? `<optgroup label="Starred">${st.map(o).join("")}</optgroup><optgroup label="All cities">${rest.map(o).join("")}</optgroup>` : rest.map(o).join(""))
+    + (sel && !cityOf(sel) ? `<option value="${esc(sel)}" selected>${esc(sel)}</option>` : "");
+}
+function pickRow(c, p, pi) {
+  if (p.c === "*") return `<div class="venue all"><div class="top"><div class="vn">All theatres in ${esc(cityName(p.city))}</div><button class="x" data-act="rmpick" data-p="${pi}" aria-label="Remove">${ICON.x}</button></div><div class="note">Every theatre, any screen</div></div>`;
+  const info = venueOf(p.city, p.c), fmts = info?.f || [];
+  const chips = [...fmts, ...p.f.filter(f => !fmts.includes(f))].map(f => `<button class="chip toggle" data-act="fmt" data-p="${pi}" data-f="${esc(f)}" aria-pressed="${p.f.includes(f)}">${esc(f)}</button>`).join("");
+  return `<div class="venue"><div class="top"><button class="vstar" data-act="starv" data-c="${esc(p.c)}" aria-pressed="${starredVenue(p.c)}" aria-label="Star theatre">${ICON.star(starredVenue(p.c))}</button>
+    <div class="vn">${esc(info?.n || p.c)}<span class="vc">${esc(p.c)}</span></div><button class="x" data-act="rmpick" data-p="${pi}" aria-label="Remove theatre">${ICON.x}</button></div>
+    ${chips ? `<div class="chips">${chips}</div><div class="note">${p.f.length ? "Only these screens" : "Any screen · tap a format to narrow"}</div>` : `<div class="note">Any screen</div>`}</div>`;
+}
+function theatresField(c) {
+  const city = defaultCity(c), cities = cardCities(c);
+  const groups = cities.map(ct => `<div><div class="cname">${esc(cityName(ct).toUpperCase())}</div><div class="venues">${c.picks.map((p, pi) => p.city === ct ? pickRow(c, p, pi) : "").join("")}</div></div>`).join("");
+  return `<div class="field"><span class="lab">Theatres <span class="hint">${c.picks.length ? "" : "pick a city, then search"}</span></span>
+    <div class="tsearch"><select class="in" data-f="city" aria-label="City">${cityOptions(city)}</select>
+      <button class="star" data-act="starc" aria-pressed="${starredCity(city)}" title="Star this city" aria-label="Star ${esc(cityName(city))}">${ICON.star(starredCity(city))}</button>
+      <div class="search">${ICON.search}<input class="in" data-act="search" placeholder="Search ${esc(cityName(city))} theatres" autocomplete="off" spellcheck="false"></div></div>
+    <div class="drop" data-kind="v" hidden></div>
+    ${groups ? `<div class="groups">${groups}</div>` : ""}</div>`;
+}
+function card(c, i) {
+  const people = [...S.people].map(p => `<button class="chip toggle" data-act="person" data-p="${esc(p)}" aria-pressed="${c.notify.includes(p)}">${esc(p)}</button>`).join("");
+  const extra = Object.entries(c.extra).map(([k, v]) => `<span class="chip">${esc(k)}: ${esc(v)}<button data-act="rmextra" data-k="${esc(k)}" aria-label="Remove">×</button></span>`).join("");
+  return `<article class="ticket${c._new ? " new" : ""}" data-i="${i}">
+    <header class="banner">${banner(c)}</header><div class="perf"></div>
     <div class="body">
-      <label class="field"><span class="lab">Movie <span class="hint">BookMyShow link</span></span>
-        <input class="in" data-f="url" value="${esc(w.url)}" placeholder="https://in.bookmyshow.com/movies/chennai/…/ET00…" inputmode="url" spellcheck="false" autocapitalize="off"></label>
+      ${movieField(c)}
       <div class="row">
-        <label class="field"><span class="lab">City</span><select class="in" data-f="region"><option value="">Pick a city</option>${cities}</select></label>
+        <div class="field"><span class="lab">Dates <span class="hint">${c.dates.length ? "" : "none = every open date"}</span></span>
+          <div class="chips">${c.dates.map((d, di) => `<span class="chip">${esc(fmtDate(d, true))}<button data-act="rmdate" data-d="${di}" aria-label="Remove date">×</button></span>`).join("")}
+            <label class="chip add"><input type="date" data-act="adddate" aria-label="Add a date" min="${todayIso()}"></label></div></div>
         <div class="field"><span class="lab">Show time <span class="hint">optional</span></span>
-          <div class="row pair"><input class="in" type="time" data-f="from" value="${esc(w.from)}" aria-label="From"><input class="in" type="time" data-f="to" value="${esc(w.to)}" aria-label="To"></div></div>
+          <div class="pair"><input class="in" type="time" data-f="from" value="${esc(c.from)}" aria-label="From"><input class="in" type="time" data-f="to" value="${esc(c.to)}" aria-label="To"></div></div>
       </div>
-      <div class="field"><span class="lab">Dates <span class="hint">${w.dates.length ? "" : "none picked = every open date"}</span></span>
-        <div class="chips">${w.dates.map((d, di) => `<span class="chip">${esc(fmtDate(d, true))}<button data-act="rmdate" data-d="${di}" aria-label="Remove date">×</button></span>`).join("")}
-          <label class="chip add"><input type="date" data-act="adddate" aria-label="Add a date" min="${todayIso()}"></label></div></div>
-      <div class="field picker"><span class="lab">Theatres <span class="hint">${w.venues.length ? "" : "none picked = every theatre in the city"}</span></span>
-        <div class="search">${ICON_SEARCH}<input class="in" data-act="search" placeholder="${w.region ? "Search " + esc(cityOf(w.region)?.name || w.region) + " theatres" : "Pick a city first"}" ${w.region ? "" : "disabled"} autocomplete="off" spellcheck="false"></div>
-        <div class="drop" hidden></div>
-        <div class="venues">${w.venues.map((v, vi) => venueRow(w, v, vi)).join("")}</div></div>
+      ${theatresField(c)}
       <div class="field"><span class="lab">Alerts go to <span class="hint">names in TELEGRAM_CHATS</span></span>
         <div class="chips">${people}<label class="chip add"><input data-act="addperson" placeholder="+ person" autocapitalize="off" spellcheck="false" style="width:100px"></label></div></div>
       ${extra ? `<div class="extra">Also filtering (from text): ${extra}</div>` : ""}
-      <div class="foot"><button class="btn ghost" data-act="dup">Duplicate</button><button class="btn ghost" data-act="del" style="color:var(--bad)">Remove movie</button></div>
+      <div class="foot"><button class="btn ghost" data-act="del" style="color:var(--bad)">Remove movie</button></div>
     </div></article>`;
 }
 function render() {
-  const el = $("#cards");
-  el.innerHTML = S.watches.length ? S.watches.map(card).join("") : `<div class="emptystate"><svg viewBox="0 0 120 70"><path d="M6 14a8 8 0 0 1 8-8h92a8 8 0 0 1 8 8v12a9 9 0 0 0 0 18v12a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8V44a9 9 0 0 0 0-18z" fill="none" stroke="var(--line2)" stroke-width="2"/><path d="M84 8v54" stroke="var(--line2)" stroke-width="2" stroke-dasharray="4 4"/><path d="M24 28h40M24 40h26" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>No movies yet. Add one and ticket-bot starts watching. With none, it doesn't run at all.</div>`;
-  S.watches.forEach(w => delete w._new);
+  $("#cards").innerHTML = S.cards.length ? S.cards.map(card).join("")
+    : `<div class="emptystate"><svg viewBox="0 0 120 70"><path d="M6 14a8 8 0 0 1 8-8h92a8 8 0 0 1 8 8v12a9 9 0 0 0 0 18v12a8 8 0 0 1-8 8H14a8 8 0 0 1-8-8V44a9 9 0 0 0 0-18z" fill="none" stroke="var(--line2)" stroke-width="2"/><path d="M84 8v54" stroke="var(--line2)" stroke-width="2" stroke-dasharray="4 4"/><path d="M24 28h40M24 40h26" stroke="var(--acc)" stroke-width="3" stroke-linecap="round" opacity=".7"/></svg>No movies yet. Add one and ticket-bot starts watching. With none, it doesn't run at all.</div>`;
+  S.cards.forEach(c => delete c._new);
   refresh();
 }
-function refreshStub(i) { const s = document.querySelector(`.ticket[data-i="${i}"] .stub`); if (s) s.innerHTML = stub(S.watches[i]); }
+function rerenderCard(i, focusSel) {
+  const el = document.querySelector(`.ticket[data-i="${i}"]`); if (!el) return render();
+  el.outerHTML = card(S.cards[i], i); refresh();
+  if (focusSel) { const f = document.querySelector(`.ticket[data-i="${i}"] ${focusSel}`); if (f) { S.quiet = true; f.focus({ preventScroll: true }); S.quiet = false; } }
+}
+function refreshBanner(i) { const b = document.querySelector(`.ticket[data-i="${i}"] .banner`); if (b) b.innerHTML = banner(S.cards[i]); }
 function refresh() {
-  const text = toText(S.watches); $("#yaml").textContent = text || "(empty: no movies, so no checks run)";
-  const dirty = text !== S.savedText;
-  $("#saveBtn").disabled = !dirty || !!S.parseError;
-  setStatus(dirty ? "dirty" : "ok", dirty ? "Unsaved changes" : S.loadedAt ? "Saved" : "Up to date");
+  const text = cardsToText(S.cards); $("#yaml").textContent = text || "(empty: no movies, so no checks run)";
+  const dirty = text !== S.savedText; $("#saveBtn").disabled = !dirty || !!S.parseError;
+  setStatus(dirty ? "dirty" : "ok", dirty ? "Unsaved changes" : "Saved");
 }
 function setStatus(kind, label) { const p = $("#status"); p.className = "pill " + kind; p.querySelector("span").textContent = label; }
 let toastT; function toast(msg, action) {
@@ -395,94 +445,138 @@ let toastT; function toast(msg, action) {
   t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), action ? 6000 : 3200);
 }
 
-/* ---------- theatre search ---------- */
-function searchVenues(w, q) {
-  const city = cityOf(w.region); if (!city) return [];
-  const words = q.toLowerCase().split(/\s+/).filter(Boolean), taken = new Set(w.venues.map(v => v.c));
-  return city.venues.filter(v => !taken.has(v.c) && words.every(x => v.n.toLowerCase().includes(x) || v.c.toLowerCase() === x))
-    .sort((a, b) => (b.n.toLowerCase().startsWith(words[0] || "") - a.n.toLowerCase().startsWith(words[0] || "")) || a.n.localeCompare(b.n)).slice(0, 40);
-}
-function hl(name, q) { let h = esc(name); for (const w of q.split(/\s+/).filter(x => x.length > 1)) h = h.replace(new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"), "<mark>$1</mark>"); return h; }
-function showDrop(art, q) {
-  const i = +art.dataset.i, w = S.watches[i], drop = art.querySelector(".drop"), res = searchVenues(w, q);
-  S.open = { i, res, k: 0 };
-  drop.innerHTML = res.length ? res.map((v, k) => `<div class="opt${k ? "" : " on"}" data-act="pick" data-c="${esc(v.c)}"><span class="n">${hl(v.n, q)}</span><span class="f">${esc(v.f.join(" · ") || "2D")}</span></div>`).join("")
-    : `<div class="opt empty">${q ? "No theatre matches “" + esc(q) + "”" : "No theatres listed for this city"}</div>`;
+/* ---------- search dropdowns ---------- */
+function hl(text, q) { let h = esc(text); for (const w of q.split(/\s+/).filter(x => x.length > 1)) h = h.replace(new RegExp("(" + w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + ")", "ig"), "<mark>$1</mark>"); return h; }
+function words(q) { return q.toLowerCase().split(/\s+/).filter(Boolean); }
+function showVenues(art, q) {
+  const i = +art.dataset.i, c = S.cards[i], city = defaultCity(c), cdata = cityOf(city), drop = art.querySelector('.drop[data-kind="v"]');
+  if (!cdata) { drop.innerHTML = `<div class="opt empty">No theatre list for this city yet</div>`; drop.hidden = false; return; }
+  const ws = words(q), taken = new Set(c.picks.filter(p => p.city === city).map(p => p.c));
+  const match = cdata.venues.filter(v => !taken.has(v.c) && ws.every(w => v.n.toLowerCase().includes(w) || v.c.toLowerCase() === w));
+  const st = match.filter(v => starredVenue(v.c)), rest = match.filter(v => !starredVenue(v.c)).slice(0, 60);
+  const allOpt = !taken.has("*") && (!q || "all theatres".includes(q.toLowerCase())) ? [{ c: "*", n: `All theatres in ${cdata.name}`, f: [] }] : [];
+  const list = [...allOpt, ...st, ...rest];
+  S.open = { i, kind: "v", list, k: 0 };
+  const opt = (v, k) => v.c === "*" ? `<div class="opt all${k ? "" : " on"}" data-act="pick" data-c="*"><span><span class="n">${esc(v.n)}</span><span class="f">Every theatre, any screen</span></span></div>`
+    : `<div class="opt${k ? "" : " on"}" data-act="pick" data-c="${esc(v.c)}"><span><span class="n">${hl(v.n, q)}</span><span class="f">${esc(v.f.join(" · ") || "2D")}</span></span>
+       <button class="vstar" data-act="starv" data-c="${esc(v.c)}" aria-pressed="${starredVenue(v.c)}" aria-label="Star theatre">${ICON.star(starredVenue(v.c))}</button></div>`;
+  let k = 0, html = allOpt.map(v => opt(v, k++)).join("");
+  if (st.length) html += `<div class="sep">STARRED</div>` + st.map(v => opt(v, k++)).join("");
+  if (rest.length) html += (st.length || allOpt.length ? `<div class="sep">${q ? "MATCHES" : "ALL THEATRES"}</div>` : "") + rest.map(v => opt(v, k++)).join("");
+  drop.innerHTML = list.length ? html : `<div class="opt empty">No theatre in ${esc(cdata.name)} matches “${esc(q)}”</div>`;
   drop.hidden = false;
 }
-function closeDrop() { document.querySelectorAll(".drop").forEach(d => d.hidden = true); S.open = null; }
-function pickVenue(i, code) { const w = S.watches[i]; if (!w.venues.some(v => v.c === code)) w.venues.push({ c: code, f: [] }); closeDrop(); render(); const s = document.querySelector(`.ticket[data-i="${i}"] [data-act=search]`); s && s.focus(); }
+function showMovies(art, q) {
+  const i = +art.dataset.i, drop = art.querySelector('.drop[data-kind="m"]'), ws = words(q);
+  const home = new Set([...S.stars.cities, ls.get("tb_city")].filter(Boolean));
+  const list = S.movies.filter(m => ws.every(w => m.t.toLowerCase().includes(w)))
+    .sort((a, b) => (b.cities.some(x => home.has(x)) - a.cities.some(x => home.has(x))) || (a.up - b.up) || a.t.localeCompare(b.t)).slice(0, 40);
+  S.open = { i, kind: "m", list, k: 0 };
+  drop.innerHTML = list.length ? list.map((m, k) => { const t = m.img ? m.img.replace("/discovery-catalog/events/", "/discovery-catalog/events/tr:w-160,h-90/") : "";
+    const cs = [...m.cities].sort((a, b) => home.has(b) - home.has(a)); const where = cs.slice(0, 3).map(cityName).join(" · ") + (cs.length > 3 ? ` +${cs.length - 3}` : "");
+    return `<div class="opt m${k ? "" : " on"}" data-act="mpick" data-c="${esc(m.c)}">${t ? `<img class="thumb" src="${esc(t)}" alt="" loading="lazy">` : `<span class="thumb"></span>`}
+      <span><span class="n">${hl(m.t, q)}${m.up ? '<span class="tag soon">Coming soon</span>' : ""}</span><span class="f">${esc(where)}</span></span></div>`; }).join("")
+    : `<div class="opt empty">No movie matches “${esc(q)}”. Try “Paste a link instead”.</div>`;
+  drop.hidden = false;
+}
+function closeDrops() { document.querySelectorAll(".drop").forEach(d => d.hidden = true); S.open = null; }
+function addPick(i, code) {
+  const c = S.cards[i], city = defaultCity(c);
+  if (code === "*") c.picks = c.picks.filter(p => p.city !== city);
+  else c.picks = c.picks.filter(p => !(p.city === city && p.c === "*"));
+  if (!c.picks.some(p => p.city === city && p.c === code)) c.picks.push({ city, c: code, f: [] });
+  ls.set("tb_city", city); closeDrops(); rerenderCard(i, "[data-act=search]");
+}
+function setMovie(i, code, slug) {
+  const c = S.cards[i], m = movieOf(code); c.code = code; c.slug = slug || m?.s || ""; c.url = ""; c.names = {}; c._paste = false;
+  closeDrops(); rerenderCard(i); if (!c.picks.length) { const s = document.querySelector(`.ticket[data-i="${i}"] [data-act=search]`); if (s) { S.quiet = true; s.focus({ preventScroll: true }); S.quiet = false; } }
+}
+
+/* ---------- stars (synced through the EDITOR_STARS variable) ---------- */
+let starT;
+function toggleStar(kind, id) {
+  const a = S.stars[kind]; S.stars[kind] = a.includes(id) ? a.filter(x => x !== id) : [...a, id];
+  ls.set("tb_stars", JSON.stringify(S.stars));
+  clearTimeout(starT); starT = setTimeout(async () => { if (demo || !S.token) return;
+    try { await writeVar(STARS, JSON.stringify(S.stars)); } catch (e) { toast("Couldn't sync stars: " + e.message); } }, 700);
+  return S.stars[kind].includes(id);
+}
 
 /* ---------- events ---------- */
 const cards = $("#cards");
 cards.addEventListener("input", e => {
-  const art = e.target.closest(".ticket"); if (!art) return; const i = +art.dataset.i, w = S.watches[i], f = e.target.dataset.f;
-  if (e.target.dataset.act === "search") return showDrop(art, e.target.value.trim());
-  if (f === "url") { const before = eventCode(w.url); w.url = e.target.value.trim();
-    if (eventCode(w.url) !== before || !w.name) w.name = autoName(w, i);
-    const c = cityFromUrl(w.url);
-    if (c && !w.region && cityOf(c)) { w.region = c; w.name = autoName(w, i); render();
-      const inp = document.querySelector(`.ticket[data-i="${i}"] [data-f=url]`); if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); } return; }
-    refreshStub(i); refresh(); }
-  else if (f === "from" || f === "to") { w[f] = e.target.value; refreshStub(i); refresh(); }
+  const art = e.target.closest(".ticket"); if (!art) return; const i = +art.dataset.i, c = S.cards[i], t = e.target;
+  if (t.dataset.act === "search") return showVenues(art, t.value.trim());
+  if (t.dataset.act === "msearch") return showMovies(art, t.value.trim());
+  if (t.dataset.f === "url") { const code = eventCode(t.value); if (code) { const city = cityFromUrl(t.value); if (city && cityOf(city)) c._city = city; setMovie(i, code, slugFromUrl(t.value)); } return; }
+  if (t.dataset.f === "from" || t.dataset.f === "to") { c[t.dataset.f] = t.value; refreshBanner(i); refresh(); }
 });
 cards.addEventListener("change", e => {
-  const art = e.target.closest(".ticket"); if (!art) return; const i = +art.dataset.i, w = S.watches[i];
-  if (e.target.dataset.f === "region") { const prev = w.region, kept = w.venues; w.region = e.target.value; w.venues = []; w.name = autoName(w, i); render();
-    if (kept.length) toast(`Cleared ${kept.length} theatre${kept.length > 1 ? "s" : ""} from ${cityOf(prev)?.name || prev}`, { label: "Undo", fn: () => { w.region = prev; w.venues = kept; w.name = autoName(w, i); render(); } }); }
-  if (e.target.dataset.act === "adddate" && e.target.value) { const d = e.target.value.replace(/-/g, ""); if (!w.dates.includes(d)) { w.dates = w.dates.filter(x => /^\d{8}$/.test(x)); w.dates.push(d); w.dates.sort(); } render(); }
+  const art = e.target.closest(".ticket"); if (!art) return; const i = +art.dataset.i, c = S.cards[i], t = e.target;
+  if (t.dataset.f === "city") { c._city = t.value; ls.set("tb_city", t.value); rerenderCard(i, "[data-act=search]"); }
+  if (t.dataset.act === "adddate" && t.value) { const d = t.value.replace(/-/g, ""); if (!c.dates.includes(d)) { c.dates = c.dates.filter(x => /^\d{8}$/.test(x)); c.dates.push(d); c.dates.sort(); } rerenderCard(i); }
 });
 cards.addEventListener("keydown", e => {
   const t = e.target;
-  if (t.dataset.act === "search" && S.open) {
-    const opts = t.closest(".picker").querySelectorAll(".opt[data-c]");
+  if ((t.dataset.act === "search" || t.dataset.act === "msearch") && S.open) {
+    const opts = t.closest(".field").querySelectorAll(".drop .opt[data-c]");
     if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); S.open.k = Math.max(0, Math.min(opts.length - 1, S.open.k + (e.key === "ArrowDown" ? 1 : -1)));
       opts.forEach((o, k) => o.classList.toggle("on", k === S.open.k)); opts[S.open.k]?.scrollIntoView({ block: "nearest" }); }
-    if (e.key === "Enter") { e.preventDefault(); const o = opts[S.open.k]; if (o) pickVenue(S.open.i, o.dataset.c); }
-    if (e.key === "Escape") closeDrop();
+    if (e.key === "Enter") { e.preventDefault(); const o = opts[S.open.k]; if (o) (S.open.kind === "v" ? addPick(S.open.i, o.dataset.c) : setMovie(S.open.i, o.dataset.c)); }
+    if (e.key === "Escape") closeDrops();
   }
   if (t.dataset.act === "addperson" && e.key === "Enter") { e.preventDefault(); addPerson(t); }
 });
-cards.addEventListener("focusin", e => { if (e.target.dataset.act === "search") showDrop(e.target.closest(".ticket"), e.target.value.trim()); });
+cards.addEventListener("focusin", e => { if (S.quiet) return; const t = e.target, art = t.closest(".ticket"); if (!art) return;
+  if (t.dataset.act === "search") showVenues(art, t.value.trim()); if (t.dataset.act === "msearch") showMovies(art, t.value.trim()); });
 cards.addEventListener("focusout", e => { if (e.target.dataset.act === "addperson" && e.target.value.trim()) addPerson(e.target); });
-function addPerson(input) { const art = input.closest(".ticket"), w = S.watches[+art.dataset.i], p = input.value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "");
-  if (p) { S.people.add(p); savePeople(); if (!w.notify.includes(p)) w.notify.push(p); } render(); }
-document.addEventListener("pointerdown", e => { if (!e.target.closest(".picker")) closeDrop(); });
+document.addEventListener("pointerdown", e => { if (!e.target.closest(".field")) closeDrops(); });
+function addPerson(input) { const i = +input.closest(".ticket").dataset.i, c = S.cards[i], p = input.value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "");
+  if (p) { S.people.add(p); try { localStorage.setItem("tb_people", JSON.stringify([...S.people])); } catch {} if (!c.notify.includes(p)) c.notify.push(p); } render(); }
 cards.addEventListener("click", e => {
-  const b = e.target.closest("[data-act]"); if (!b) return; const art = b.closest(".ticket"); const i = +art.dataset.i, w = S.watches[i], act = b.dataset.act;
-  if (act === "pick") return pickVenue(i, b.dataset.c);
-  if (act === "rmvenue") { const vi = +b.dataset.v, gone = w.venues.splice(vi, 1)[0]; render(); toast(`Removed ${venueOf(w, gone.c)?.n || gone.c}`, { label: "Undo", fn: () => { w.venues.splice(vi, 0, gone); render(); } }); }
-  if (act === "fmt") { const v = w.venues[+b.dataset.v], f = b.dataset.f; v.f = v.f.includes(f) ? v.f.filter(x => x !== f) : [...v.f, f]; render(); }
-  if (act === "rmdate") { w.dates.splice(+b.dataset.d, 1); render(); }
-  if (act === "person") { const p = b.dataset.p; w.notify = w.notify.includes(p) ? w.notify.filter(x => x !== p) : [...w.notify, p]; render(); }
-  if (act === "rmextra") { delete w.extra[b.dataset.k]; render(); }
-  if (act === "dup") { const c = JSON.parse(JSON.stringify(w)); c.venues = []; c.region = ""; c.name = ""; c._new = true; S.watches.splice(i + 1, 0, c); c.name = autoName(c, i + 1); render();
-    document.querySelector(`.ticket[data-i="${i + 1}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }); toast("Duplicated. Pick the other city and its theatres."); }
-  if (act === "del") { const gone = S.watches.splice(i, 1)[0]; render(); toast(`Removed ${titleOf(gone)}`, { label: "Undo", fn: () => { S.watches.splice(i, 0, gone); render(); } }); }
+  const b = e.target.closest("[data-act]"); if (!b) return; const art = b.closest(".ticket"); if (!art) return;
+  const i = +art.dataset.i, c = S.cards[i], act = b.dataset.act;
+  if (act === "search") return showVenues(art, b.value.trim());
+  if (act === "msearch") return showMovies(art, b.value.trim());
+  if (act === "starv") { e.stopPropagation(); const on = toggleStar("venues", b.dataset.c); toast(on ? "Starred: shows first in that city's list" : "Unstarred");
+    const q = art.querySelector("[data-act=search]")?.value.trim() || "", wasOpen = !art.querySelector('.drop[data-kind="v"]').hidden;
+    rerenderCard(i); if (wasOpen) { const a2 = document.querySelector(`.ticket[data-i="${i}"]`), s = a2.querySelector("[data-act=search]"); s.value = q; showVenues(a2, q); } return; }
+  if (act === "starc") { const city = defaultCity(c), on = toggleStar("cities", city); toast(on ? `${cityName(city)} starred: listed first` : `${cityName(city)} unstarred`); render(); return; }
+  if (act === "pick") return addPick(i, b.dataset.c);
+  if (act === "mpick") return setMovie(i, b.dataset.c);
+  if (act === "paste") { c._paste = !c._paste; rerenderCard(i, c._paste ? "[data-f=url]" : "[data-act=msearch]"); return; }
+  if (act === "changemovie") { c.code = ""; c.slug = ""; c.names = {}; rerenderCard(i, "[data-act=msearch]"); return; }
+  if (act === "rmpick") { const pi = +b.dataset.p, gone = c.picks.splice(pi, 1)[0]; rerenderCard(i);
+    toast(`Removed ${gone.c === "*" ? "all theatres in " + cityName(gone.city) : venueOf(gone.city, gone.c)?.n || gone.c}`, { label: "Undo", fn: () => { c.picks.splice(pi, 0, gone); rerenderCard(i); } }); }
+  if (act === "fmt") { const p = c.picks[+b.dataset.p], f = b.dataset.f; p.f = p.f.includes(f) ? p.f.filter(x => x !== f) : [...p.f, f]; rerenderCard(i); }
+  if (act === "rmdate") { c.dates.splice(+b.dataset.d, 1); rerenderCard(i); }
+  if (act === "person") { const p = b.dataset.p; c.notify = c.notify.includes(p) ? c.notify.filter(x => x !== p) : [...c.notify, p]; rerenderCard(i); }
+  if (act === "rmextra") { delete c.extra[b.dataset.k]; rerenderCard(i); }
+  if (act === "del") { const gone = S.cards.splice(i, 1)[0]; render(); toast(`Removed ${gone.code ? titleOf(gone) : "movie"}`, { label: "Undo", fn: () => { S.cards.splice(i, 0, gone); render(); } }); }
 });
-$("#addBtn").onclick = () => { const w = { name: "", url: "", region: S.catalog.cities[0]?.slug || "", dates: [], from: "", to: "", venues: [], notify: [...S.people].slice(0, 1), extra: {} };
-  w._new = true; S.watches.push(w); w.name = autoName(w, S.watches.length - 1); render();
-  const el = document.querySelector(`.ticket[data-i="${S.watches.length - 1}"]`); el?.scrollIntoView({ behavior: "smooth", block: "center" }); el?.querySelector("[data-f=url]")?.focus({ preventScroll: true }); };
+$("#addBtn").onclick = () => {
+  S.cards.push({ code: "", slug: "", url: "", dates: [], from: "", to: "", notify: [...S.people].slice(0, 1), extra: {}, picks: [], names: {}, _new: true });
+  render(); const el = document.querySelector(`.ticket[data-i="${S.cards.length - 1}"]`);
+  el?.scrollIntoView({ behavior: "smooth", block: "start" }); setTimeout(() => el?.querySelector("[data-act=msearch]")?.focus({ preventScroll: true }), 350);
+};
 
 /* ---------- save / check ---------- */
-function problems() {
-  const out = [];
-  S.watches.forEach(w => { const t = titleOf(w);
-    if (!eventCode(w.url)) out.push(`${t}: paste a BookMyShow movie link (it must contain the ET… code).`);
-    if (!w.region) out.push(`${t}: pick a city.`);
-    if ((w.from && !w.to) || (!w.from && w.to)) out.push(`${t}: set both show times, or neither.`); });
-  return out;
-}
+function problems() { const out = [];
+  S.cards.forEach(c => { const t = c.code ? titleOf(c) : "New movie";
+    if (!c.code) out.push(`${t}: pick a movie (search, or paste its BookMyShow link).`);
+    else if (!c.picks.length) out.push(`${t}: add at least one theatre (or “All theatres in …”).`);
+    if (!!c.from !== !!c.to) out.push(`${t}: set both show times, or neither.`); });
+  return out; }
 async function save(thenCheck) {
   const bad = problems(); if (bad.length) { toast(bad[0]); return false; }
-  if (demo) { S.savedText = toText(S.watches); refresh(); toast("Demo mode: nothing was saved"); return true; }
+  const text = cardsToText(S.cards);
+  if (demo) { S.savedText = text; refresh(); toast("Demo mode: nothing was saved"); return true; }
   setStatus("busy", "Saving…"); $("#saveBtn").disabled = true;
   try {
-    const now = await loadVariable();
+    const now = await readVar(VAR);
     if (S.loadedAt && now.updated && now.updated !== S.loadedAt && now.value !== S.savedText) {
       setStatus("dirty", "Changed elsewhere"); toast("The list was changed on GitHub since you opened this page.", { label: "Reload", fn: boot }); return false; }
-    const text = toText(S.watches); await writeVariable(text);
-    const after = await loadVariable(); S.loadedAt = after.updated; S.savedText = text; refresh();
+    await writeVar(VAR, text); const after = await readVar(VAR); S.loadedAt = after.updated; S.savedText = text; refresh();
     toast(text ? (thenCheck ? "Saved. Starting a check…" : "Saved. The next scheduled check uses it.") : "Saved. No movies, so checks are off.");
     if (thenCheck && text) await runCheck();
     return true;
@@ -490,20 +584,20 @@ async function save(thenCheck) {
 }
 async function runCheck() {
   const r = await gh(`/actions/workflows/${WORKFLOW}/dispatches`, { method: "POST", body: JSON.stringify({ ref: "main", inputs: { action: "check" } }) });
-  if (r.status !== 204) { toast("Saved, but couldn't start a check: " + (r.data?.message || "HTTP " + r.status)); return; }
-  for (let k = 0; k < 24; k++) { await new Promise(res => setTimeout(res, k ? 5000 : 2500)); const runs = await loadRuns(); const top = runs[0];
+  if (r.status !== 204) { toast("Couldn't start a check: " + (r.data?.message || "HTTP " + r.status)); return; }
+  for (let k = 0; k < 24; k++) { await new Promise(res => setTimeout(res, k ? 5000 : 2500)); const runs = await loadRuns(), top = runs[0];
     if (top && top.event === "workflow_dispatch" && top.status === "completed" && Date.now() - new Date(top.created_at) < 180000) {
       toast(top.conclusion === "success" ? "Check finished. Any news is on Telegram." : "Check finished with a problem. Open All runs."); return; } }
 }
 $("#saveBtn").onclick = () => save(false);
-$("#checkBtn").onclick = async () => { if (toText(S.watches) !== S.savedText) return save(true); if (!demo) { toast("Starting a check…"); await runCheck(); } };
+$("#checkBtn").onclick = async () => { if (cardsToText(S.cards) !== S.savedText) return save(true); if (!demo) { toast("Starting a check…"); await runCheck(); } };
 
 /* ---------- runs ---------- */
 function ago(t) { const s = (Date.now() - new Date(t)) / 1000; if (s < 60) return "just now"; if (s < 3600) return Math.round(s / 60) + " min ago";
   if (s < 86400) return Math.round(s / 3600) + " h ago"; return new Date(t).toLocaleDateString("en-IN", { day: "numeric", month: "short" }); }
 async function loadRuns() {
   if (demo) return [];
-  const r = await gh(`/actions/workflows/${WORKFLOW}/runs?per_page=6`); const runs = r.data?.workflow_runs || [];
+  const r = await gh(`/actions/workflows/${WORKFLOW}/runs?per_page=6`), runs = r.data?.workflow_runs || [];
   const kind = { schedule: "Scheduled check", workflow_dispatch: "Manual run", push: "Code update" };
   $("#runs").innerHTML = runs.length ? runs.map(x => { const st = x.status !== "completed" ? "running" : x.conclusion;
     const label = st === "running" ? "Checking now" : st === "success" ? "Checked" : st === "skipped" ? "Skipped (no movies)" : st === "failure" ? "Failed" : st;
@@ -512,42 +606,70 @@ async function loadRuns() {
   return runs;
 }
 
-/* ---------- people ---------- */
-function savePeople() { try { localStorage.setItem("tb_people", JSON.stringify([...S.people])); } catch {} }
-function loadPeople() { try { JSON.parse(localStorage.getItem("tb_people") || "[]").forEach(p => S.people.add(p)); } catch {}
-  S.watches.forEach(w => w.notify.forEach(p => S.people.add(p))); }
-
 /* ---------- boot ---------- */
-async function loadCatalog() { try { const r = await fetch("venues.json", { cache: "no-cache" }); S.catalog = await r.json(); } catch { S.catalog = { cities: [] }; } }
+async function loadCatalog() {
+  const get = async f => { try { return await (await fetch(f, { cache: "no-cache" })).json(); } catch { return null; } };
+  const [v, m] = await Promise.all([get("venues.json"), get("movies.json")]);
+  S.cities = v?.cities || []; S.movies = m?.movies || [];
+  const d = m?.generated || v?.generated;
+  $("#catalogNote").textContent = d ? `Movie and theatre lists from BookMyShow, updated ${fmtDate(d.replace(/-/g, ""))}. They refresh every morning at 6:30.` : "";
+}
+function loadPeople() { try { JSON.parse(localStorage.getItem("tb_people") || "[]").forEach(p => S.people.add(p)); } catch {}
+  S.cards.forEach(c => c.notify.forEach(p => S.people.add(p))); }
+function localStars() { try { const s = JSON.parse(ls.get("tb_stars") || "null"); if (s && Array.isArray(s.cities)) return { cities: s.cities, venues: s.venues || [] }; } catch {} return null; }
 function showApp() { $("#connect").hidden = true; $("#app").hidden = false; ["#status", "#saveBtn", "#checkBtn", "#menuBtn"].forEach(s => $(s).hidden = false); }
 function showConnect(msg) { $("#app").hidden = true; $("#connect").hidden = false; ["#status", "#saveBtn", "#checkBtn", "#menuBtn"].forEach(s => $(s).hidden = true);
   $("#connectErr").textContent = msg || ""; $("#tokenLink").href = TOKEN_URL; }
+const DEMO = `watches:
+  - name: "avengers-doomsday-chennai"
+    url: "https://in.bookmyshow.com/movies/chennai/avengers-doomsday/ET00439706"
+    region: "chennai"
+    dates: "20261218,20261219"
+    venues: "PVPZ:IMAX 3D|IMAX 2D, PVSR"
+    time: "18:00-23:30"
+    notify: "nithish, magesh"
+  - name: "avengers-doomsday-coimbatore"
+    url: "https://in.bookmyshow.com/movies/coimbatore/avengers-doomsday/ET00439706"
+    region: "coimbatore"
+    dates: "20261218,20261219"
+    venues: "KGNR"
+    time: "18:00-23:30"
+    notify: "nithish, magesh"
+  - name: "dune-part-three-coimbatore"
+    url: "https://in.bookmyshow.com/movies/coimbatore/dune-part-three/ET00491771"
+    region: "coimbatore"
+    dates: "20261219"
+    notify: "nithish"
+`;
 async function boot() {
   await loadCatalog();
-  if (demo) { S.watches = parseText(`watches:\n  - name: "avengers-doomsday-chennai"\n    url: "https://in.bookmyshow.com/movies/chennai/avengers-doomsday/ET00439706"\n    region: "chennai"\n    dates: "20261218,20261219"\n    venues: "PVPZ:IMAX 3D|IMAX 2D, PVSR"\n    time: "18:00-23:30"\n    notify: "nithish, magesh"\n  - name: "avengers-doomsday-coimbatore"\n    url: "https://in.bookmyshow.com/movies/chennai/avengers-doomsday/ET00439706"\n    region: "coimbatore"\n    dates: "20261218"\n    venues: "KGNR"\n    notify: "nithish"\n`);
-    S.savedText = toText(S.watches); loadPeople(); showApp(); render(); $("#runs").innerHTML = `<li><span class="st success"></span><span class="what">Checked<small>Scheduled check</small></span><span class="when">8 min ago</span></li><li><span class="st success"></span><span class="what">Checked<small>Scheduled check</small></span><span class="when">38 min ago</span></li>`; return; }
-  S.token = store.get("tb_token");
+  if (demo) { S.stars = localStars() || { cities: ["coimbatore", "chennai"], venues: ["PVPZ", "KGNR"] };
+    S.cards = buildCards(parseText(DEMO)); S.savedText = cardsToText(S.cards); loadPeople(); showApp(); render();
+    $("#runs").innerHTML = `<li><span class="st success"></span><span class="what">Checked<small>Scheduled check</small></span><span class="when">8 min ago</span></li><li><span class="st success"></span><span class="what">Checked<small>Scheduled check</small></span><span class="when">38 min ago</span></li>`; return; }
+  S.token = ls.get("tb_token");
   if (!S.token) return showConnect();
   try {
-    const v = await loadVariable(); S.loadedAt = v.updated;
-    try { S.watches = parseText(v.value); S.parseError = null; $("#banner").hidden = true; }
-    catch (e) { S.watches = []; S.parseError = e.message; $("#banner").hidden = false;
-      $("#banner").innerHTML = `Your list has a format this page can't read (${esc(e.message)}). <a href="https://github.com/${OWNER}/${REPO}/settings/variables/actions/${VAR}" target="_blank" rel="noopener">Fix it on GitHub</a>, then reload. Saving is off so nothing gets overwritten.`; }
-    S.savedText = S.parseError ? null : toText(S.watches);
+    const [v, st] = await Promise.all([readVar(VAR), readVar(STARS).catch(() => ({ value: "" }))]);
+    S.loadedAt = v.updated;
+    try { const s = JSON.parse(st.value || "null"); S.stars = s && Array.isArray(s.cities) ? { cities: s.cities, venues: s.venues || [] } : (localStars() || S.stars); } catch { S.stars = localStars() || S.stars; }
+    try { S.cards = buildCards(parseText(v.value)); S.parseError = null; $("#note").hidden = true; }
+    catch (e) { S.cards = []; S.parseError = e.message; $("#note").hidden = false;
+      $("#note").innerHTML = `Your list has a format this page can't read (${esc(e.message)}). <a href="https://github.com/${OWNER}/${REPO}/settings/variables/actions/${VAR}" target="_blank" rel="noopener">Fix it on GitHub</a>, then reload. Saving is off so nothing gets overwritten.`; }
+    S.savedText = S.parseError ? null : cardsToText(S.cards);
     loadPeople(); showApp(); render(); loadRuns();
   } catch (e) {
-    if (e.message === "bad-token") { store.del("tb_token"); return showConnect("That token isn't valid any more. Create a new one."); }
+    if (e.message === "bad-token") { ls.del("tb_token"); return showConnect("That token isn't valid any more. Create a new one."); }
     if (e.message === "no-permission") return showConnect("The token can't read variables. Give it Variables: Read and write (and Actions: Read and write) for ticket-bot.");
     showConnect("Couldn't reach GitHub: " + e.message);
   }
 }
 $("#connectForm").addEventListener("submit", async e => { e.preventDefault(); const t = $("#tokenIn").value.trim(); if (!t) return;
   $("#connectBtn").disabled = true; S.token = t;
-  try { await loadVariable(); store.set("tb_token", t, $("#remember").checked); $("#tokenIn").value = ""; await boot(); }
+  try { await readVar(VAR); ls.set("tb_token", t, $("#remember").checked); $("#tokenIn").value = ""; await boot(); }
   catch (err) { $("#connectErr").textContent = err.message === "bad-token" ? "GitHub rejected that token." : err.message === "no-permission" ? "That token can't read ticket-bot's variables. Check the permissions in step 3." : "Couldn't reach GitHub: " + err.message; }
   finally { $("#connectBtn").disabled = false; } });
-$("#menuBtn").onclick = () => toast("Disconnect this device?", { label: "Disconnect", fn: () => { store.del("tb_token"); S.token = null; showConnect(); } });
-window.addEventListener("beforeunload", e => { if (!demo && S.savedText !== null && toText(S.watches) !== S.savedText) { e.preventDefault(); e.returnValue = ""; } });
+$("#menuBtn").onclick = () => toast("Disconnect this device?", { label: "Disconnect", fn: () => { ls.del("tb_token"); S.token = null; showConnect(); } });
+window.addEventListener("beforeunload", e => { if (!demo && S.savedText !== null && cardsToText(S.cards) !== S.savedText) { e.preventDefault(); e.returnValue = ""; } });
 setInterval(() => { if (!demo && S.token && !$("#app").hidden) loadRuns(); }, 60000);
 boot();
 }

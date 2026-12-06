@@ -1,0 +1,33 @@
+name: Refresh movie and theatre lists
+
+on:
+  schedule:
+    - cron: '0 1 * * *'   # every day at 06:30 IST
+  workflow_dispatch:       # "Run workflow" button for an off-schedule refresh
+
+permissions:
+  contents: write
+
+concurrency:
+  group: catalog
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install curl_cffi
+      - run: python scripts/build_catalog.py
+      - name: Commit the new lists
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add venues.json movies.json
+          if git diff --cached --quiet; then echo "Lists unchanged."; exit 0; fi
+          git commit -m "Refresh movie and theatre lists"
+          git push
