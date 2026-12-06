@@ -11,14 +11,13 @@
 <style>
 /*
 VOICE: Apple-grade glass: luminous, calm, tactile.
-IDEA: frosted glass tickets floating over the glow of your own films (their posters, blown up and blurred into the wallpaper).
+IDEA: frosted glass tickets on a plain, quiet ground; the only colour is each film's own poster.
 PICTURE: liquid-glass ticket cards with specular rims, each topped by its poster glowing through.
-COLOUR and TYPE: Apple system colours over a saturated ambient field; SF type with tight display tracking.
+COLOUR and TYPE: neutral greys, Apple system blue for actions, gold for stars; SF type with tight display tracking.
 LAYOUT: one centred column, glass bar with Save, tickets, add-ticket, recent checks; a glass sheet for the calendar.
 */
 :root{color-scheme:dark;
---base:#04050a;
---b1:rgba(10,132,255,.62);--b2:rgba(191,90,242,.52);--b3:rgba(255,55,95,.40);--b4:rgba(100,210,255,.36);--b5:rgba(255,159,10,.26);
+--base:#09090b;
 --glass:rgba(255,255,255,.075);--glass-2:rgba(255,255,255,.11);--glass-strong:rgba(28,30,42,.62);
 --fill:rgba(255,255,255,.075);--fill-2:rgba(255,255,255,.13);--fill-3:rgba(255,255,255,.2);
 --edge:rgba(255,255,255,.16);--edge-2:rgba(255,255,255,.26);
@@ -29,8 +28,7 @@ LAYOUT: one centred column, glass bar with Save, tickets, add-ticket, recent che
 --acc:#0a84ff;--acc-2:#5e5ce6;--acc-soft:rgba(10,132,255,.24);--ok:#30d158;--bad:#ff453a;--warn:#ffd60a;--star:#ffd60a;
 --blur:blur(40px) saturate(190%);--blur-sm:blur(22px) saturate(180%);--r:28px;--cut:182px}
 @media (prefers-color-scheme:light){:root{color-scheme:light;
---base:#eef0f6;
---b1:rgba(0,122,255,.38);--b2:rgba(175,82,222,.32);--b3:rgba(255,45,85,.26);--b4:rgba(90,200,250,.38);--b5:rgba(255,149,0,.26);
+--base:#f2f2f7;
 --glass:rgba(255,255,255,.40);--glass-2:rgba(255,255,255,.55);--glass-strong:rgba(255,255,255,.72);
 --fill:rgba(255,255,255,.48);--fill-2:rgba(255,255,255,.72);--fill-3:rgba(255,255,255,.9);
 --edge:rgba(255,255,255,.75);--edge-2:rgba(15,23,42,.10);
@@ -43,17 +41,6 @@ LAYOUT: one centred column, glass bar with Save, tickets, add-ticket, recent che
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%;background:var(--base)}
 body{margin:0;min-height:100vh;color:var(--ink);font:15.5px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip;background:transparent}
-/* ambient wallpaper: colour field + your posters, blurred */
-.ambient{position:fixed;inset:0;z-index:-2;overflow:hidden;pointer-events:none;background:var(--base)}
-.ambient::before{content:"";position:absolute;inset:-15%;
-  background:radial-gradient(42% 38% at 14% 12%,var(--b1),transparent 70%),radial-gradient(36% 34% at 88% 16%,var(--b2),transparent 70%),
-  radial-gradient(38% 36% at 76% 88%,var(--b3),transparent 70%),radial-gradient(32% 32% at 10% 78%,var(--b4),transparent 70%),
-  radial-gradient(28% 26% at 50% 50%,var(--b5),transparent 72%);animation:drift 38s ease-in-out infinite alternate}
-@keyframes drift{to{transform:translate3d(3%,-2%,0) rotate(4deg) scale(1.06)}}
-.ambient img{position:absolute;width:62vmax;height:62vmax;object-fit:cover;border-radius:50%;filter:blur(90px) saturate(180%);opacity:.62;transition:opacity 1.2s}
-.ambient img:nth-of-type(1){left:-18vmax;top:-20vmax}.ambient img:nth-of-type(2){right:-22vmax;top:8vh}.ambient img:nth-of-type(3){left:20vw;bottom:-30vmax}
-@media (prefers-color-scheme:light){.ambient img{opacity:.42;filter:blur(90px) saturate(160%) brightness(1.15)}}
-.ambient::after{content:"";position:absolute;inset:0;opacity:.035;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 button,input,select{font:inherit;color:inherit}
 a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
 svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
@@ -279,13 +266,11 @@ details.text pre{margin:6px 0 0;padding:16px;border-radius:20px;overflow:auto;fo
   @keyframes sheetup{from{transform:translateY(40px);opacity:.4}}
   .months{grid-template-columns:1fr;gap:18px}
   .connect{margin:24px 0;padding:22px;border-radius:28px}
-  .ambient img{width:90vmax;height:90vmax}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="ambient" id="ambient" aria-hidden="true"></div>
 <header class="bar"><div class="wrap">
   <div class="brand"><svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#64a8ff"/><stop offset="1" stop-color="#5e5ce6"/></linearGradient></defs><path d="M8 18a6 6 0 0 1 6-6h36a6 6 0 0 1 6 6v7a7 7 0 0 0 0 14v7a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6v-7a7 7 0 0 0 0-14z" fill="url(#bg1)"/><path d="M40 17v30" stroke="rgba(255,255,255,.55)" stroke-width="2.5" stroke-dasharray="3.5 4" stroke-linecap="round"/></svg>ticket-bot</div>
   <span class="pill" id="status" hidden><i></i><span>Saved</span></span>
@@ -616,14 +601,7 @@ function render() {
   $("#cards").innerHTML = S.cards.length ? S.cards.map(card).join("")
     : `<div class="emptystate glass">${I("ticket")}No movies yet. Add one and ticket-bot starts watching.<br>With none, it doesn't run at all.</div>`;
   S.cards.forEach(c => delete c._new);
-  scrollStrips($("#cards")); refresh(); paintAmbient();
-}
-function paintAmbient() {
-  const codes = [...new Set(S.cards.map(c => c.code).filter(Boolean))];
-  if (!codes.length) codes.push(...S.movies.filter(m => !m.up).slice(0, 3).map(m => m.c));
-  const urls = codes.map(c => imgOf(c, 300, 450)).filter(Boolean).slice(0, 3);
-  const key = urls.join("|"); if ($("#ambient").dataset.k === key) return; $("#ambient").dataset.k = key;
-  $("#ambient").innerHTML = urls.map(u => `<img src="${esc(u)}" alt="" decoding="async">`).join("");
+  scrollStrips($("#cards")); refresh();
 }
 function scrollStrips(root) { root.querySelectorAll(".strip").forEach(d => { const t = d.querySelector(".day.on"); if (t) d.scrollLeft = Math.max(0, t.offsetLeft - d.offsetLeft - 8); }); }
 function rerenderCard(i, focusSel) {
