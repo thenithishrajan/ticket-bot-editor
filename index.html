@@ -124,8 +124,6 @@ select.in option,select.in optgroup{color:#1d1d1f;background:#fff}
 .chip.toggle[aria-pressed=true]::before{opacity:.5}
 .chip.toggle[aria-pressed=true] svg,.chip.toggle[aria-pressed=true] small{color:rgba(255,255,255,.85)}
 .chip.toggle small{color:var(--dim);font-size:11.5px;margin-left:2px}
-.chip.add{padding:0 4px;background:transparent;box-shadow:none;outline:1.5px dashed var(--edge-2);outline-offset:-1.5px}.chip.add::before{display:none}
-.chip.add input{border:0;background:transparent;height:30px;padding:0 8px;font-size:14px;width:120px;outline:none}
 /* movie */
 .movierow{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px;border-radius:20px;background:var(--fill);box-shadow:var(--hi)}
 .thumb{width:42px;height:63px;border-radius:9px;object-fit:cover;background:var(--fill-3);display:block;flex:none;box-shadow:0 8px 16px -8px rgba(0,0,0,.7),0 0 0 1px rgba(255,255,255,.12)}
@@ -346,7 +344,9 @@ const ls = { get(k){ try { return localStorage.getItem(k) ?? sessionStorage.getI
   set(k, v, keep = true){ try { (keep ? localStorage : sessionStorage).setItem(k, v); (keep ? sessionStorage : localStorage).removeItem(k); } catch {} },
   del(k){ try { localStorage.removeItem(k); sessionStorage.removeItem(k); } catch {} } };
 const demo = location.hash === "#demo";
-const S = { token: null, cards: [], savedText: "", loadedAt: null, cities: [], movies: [], people: new Set(),
+/* Who can get alerts: the names in the TELEGRAM_CHATS secret (GitHub never lets the editor read a secret, so they're listed here) */
+const PEOPLE = ["nithish", "magesh"];
+const S = { token: null, cards: [], savedText: "", loadedAt: null, cities: [], movies: [], people: new Set(PEOPLE),
   stars: { cities: [], venues: [] }, parseError: null, open: null, quiet: false, cal: null };
 /* SF-Symbols-style icon set: 24px grid, 1.7 stroke, round caps */
 const P = {
@@ -594,8 +594,8 @@ function card(c, i) {
       ${datesField(c)}
       ${timesField(c)}
       ${theatresField(c)}
-      <div class="field">${label("people", "Alerts go to", "names in TELEGRAM_CHATS")}
-        <div class="chips">${people}<label class="chip add"><input data-act="addperson" placeholder="+ person" autocapitalize="off" spellcheck="false"></label></div></div>
+      <div class="field">${label("people", "Alerts go to", "tap to choose")}
+        <div class="chips">${people}</div></div>
       ${extra ? `<div class="extra">Also filtering (from text): ${extra}</div>` : ""}
       <div class="foot"><button class="btn ghost sm danger" data-act="del">${I("trash")}Remove movie</button></div>
     </div></article>`;
@@ -765,14 +765,10 @@ cards.addEventListener("keydown", e => {
     if (e.key === "Escape") closeDrops();
   }
   if (t.classList.contains("strip") && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); openCal(+t.closest(".ticket").dataset.i); }
-  if (t.dataset.act === "addperson" && e.key === "Enter") { e.preventDefault(); addPerson(t); }
 });
 cards.addEventListener("focusin", e => { if (S.quiet) return; const t = e.target, art = t.closest(".ticket"); if (!art) return;
   if (t.dataset.act === "search") showVenues(art, t.value.trim()); if (t.dataset.act === "msearch") showMovies(art, t.value.trim()); });
-cards.addEventListener("focusout", e => { if (e.target.dataset.act === "addperson" && e.target.value.trim()) addPerson(e.target); });
 document.addEventListener("pointerdown", e => { if (!e.target.closest(".field")) closeDrops(); });
-function addPerson(input) { const i = +input.closest(".ticket").dataset.i, c = S.cards[i], p = input.value.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-|-$/g, "");
-  if (p) { S.people.add(p); try { localStorage.setItem("tb_people", JSON.stringify([...S.people])); } catch {} if (!c.notify.includes(p)) c.notify.push(p); } render(); }
 cards.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b) return; const art = b.closest(".ticket"); if (!art) return;
   const i = +art.dataset.i, c = S.cards[i], act = b.dataset.act;
@@ -859,8 +855,8 @@ async function loadCatalog() {
   const d = m?.generated || v?.generated;
   $("#catalogNote").textContent = d ? `Movie and theatre lists from BookMyShow, updated ${fmtDate(d.replace(/-/g, ""))}. They refresh every morning at 6:30.` : "";
 }
-function loadPeople() { try { JSON.parse(localStorage.getItem("tb_people") || "[]").forEach(p => S.people.add(p)); } catch {}
-  S.cards.forEach(c => c.notify.forEach(p => S.people.add(p))); }
+function loadPeople() { try { localStorage.removeItem("tb_people"); } catch {}   // names typed in older versions
+  S.cards.forEach(c => c.notify.forEach(p => S.people.add(p))); }   // keep any other name already in the list
 function localStars() { try { const s = JSON.parse(ls.get("tb_stars") || "null"); if (s && Array.isArray(s.cities)) return { cities: s.cities, venues: s.venues || [] }; } catch {} return null; }
 function showApp() { $("#connect").hidden = true; $("#app").hidden = false; ["#status", "#saveBtn", "#checkBtn", "#menuBtn"].forEach(s => $(s).hidden = false); }
 function showConnect(msg) { $("#app").hidden = true; $("#connect").hidden = false; ["#status", "#saveBtn", "#checkBtn", "#menuBtn"].forEach(s => $(s).hidden = true);
