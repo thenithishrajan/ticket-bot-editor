@@ -45,10 +45,10 @@ MAX_REL_LOOKUPS = 150  # per run; a movie's release date is looked up once and t
 MAX_SCREEN_SCANS = 30  # per city: movies whose shows are read to learn theatres' screen names (e.g. "LUXON LED")
 DAILY_SCREEN_CITIES = ("chennai", "coimbatore")  # screen names read every day
 ROTATING_SCREEN_CITIES = 2                       # plus this many of the other cities, in turn
-OPTIONAL_SECONDS = 8 * 60  # time allowed for release dates + screen names
-OPTIONAL_PAUSE = 2.0       # between those lookups: about 45 requests in a minute got us HTTP 429 (14 Dec 2026)
-RATE_LIMIT_WAIT = 60       # after a 429
-RATE_LIMIT_STOP = 3        # this many 429s in a row ends the optional part
+OPTIONAL_SECONDS = 5 * 60  # time allowed for release dates + screen names
+OPTIONAL_PAUSE = 1.0       # between those lookups
+RATE_LIMIT_STOP = 1        # 429s that end the optional part. Show times allow roughly 16 requests, then block for
+                           # minutes; going slower or waiting a minute didn't help (measured 14 Dec 2026)
 PAUSE = 1.0
 BMS_ID = f"1.{random.randint(10**8, 10**9 - 1)}.{int(time.time() * 1000)}"
 
@@ -58,7 +58,7 @@ class RateLimited(RuntimeError):
 
 
 class Optional:
-    """Runs the optional lookups, and says when to stop: out of time, or rate-limited several times in a row."""
+    """Runs the optional lookups, and says when to stop: out of time, or rate-limited."""
     def __init__(self, seconds=OPTIONAL_SECONDS):
         self.end, self.limited = time.monotonic() + seconds, 0
 
@@ -72,11 +72,7 @@ class Optional:
             return out
         except RateLimited as e:
             self.limited += 1
-            print(f"  {label}: failed ({e})")
-            if not self.ok():
-                print("  BookMyShow is rate-limiting: skipping the other optional lookups today")
-            else:
-                time.sleep(RATE_LIMIT_WAIT)
+            print(f"  {label}: {e}, so skipping the other optional lookups today")
         except Exception as e:
             print(f"  {label}: failed ({e})")
         return None
@@ -302,16 +298,26 @@ def main():
         m["rel"] = optional.get(f"release date {code}", first_show_date, session, m["cities"][0], code) or ""
         time.sleep(OPTIONAL_PAUSE)
     venues = {c["slug"]: {v["c"]: v for v in c["venues"]} for c in cities}
-    for slug in screen_cities(date.today()):
-        for code in in_cinemas.get(slug, [])[:MAX_SCREEN_SCANS]:
-            if not optional.ok():
-                break
-            for vc, names in (optional.get(f"screens {slug}/{code}", screens_from, session, slug, code) or {}).items():
+    today_cities = screen_cities(date.today())
+    # a random handful of movies per city, one city after the other, so each gets a share before the limit hits
+    picks = {slug: random.sample(in_cinemas.get(slug, []), min(MAX_SCREEN_SCANS, len(in_cinemas.get(slug, [])))) for slug in today_cities}
+    scanned = dict.fromkeys(today_cities, 0)
+    for turn in range(MAX_SCREEN_SCANS):
+        for slug in today_cities:
+            if turn >= len(picks[slug]) or not optional.ok():
+                continue
+            found = optional.get(f"screens {slug}/{picks[slug][turn]}", screens_from, session, slug, picks[slug][turn])
+            if found is None:
+                continue
+            scanned[slug] += 1
+            for vc, names in found.items():
                 v = venues.get(slug, {}).get(vc)
                 if v:
                     v["s"] = sorted({*(v.get("s") or []), *names})
             time.sleep(OPTIONAL_PAUSE)
-        print(f"  {slug}: screen names for {sum(1 for v in venues.get(slug, {}).values() if v.get('s'))} theatres")
+    for slug in today_cities:
+        print(f"  {slug}: {scanned[slug]} movies read for screen names, "
+              f"{sum(1 for v in venues.get(slug, {}).values() if v.get('s'))} theatres have some")
 
     ordered = save()
     print(f"  movies: {len(ordered)} ({sum(1 for m in ordered if m['img'])} with posters, {sum(1 for m in ordered if m.get('rel'))} with "

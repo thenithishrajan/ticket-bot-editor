@@ -113,3 +113,19 @@ def test_essential_request_waits_and_retries_after_a_429(monkeypatch):
     monkeypatch.setattr(bc.time, "sleep", waits.append)
     assert bc.get_json(Session(429, 200), "u", {}, {}, patient=True) == {"ok": 1}
     assert max(waits) >= 20
+
+
+def test_both_our_cities_get_a_share_before_the_limit(site, monkeypatch):
+    monkeypatch.setattr(bc, "movies_for", lambda session, slug, upcoming: [] if upcoming else [
+        {"c": f"ET{i:08d}", "s": "m", "t": f"M{i}", "rel": "20261217", "lang": "", "img": "x"} for i in range(28)])
+    real = bc.screens_from
+
+    def limited(session, slug, code):                 # BookMyShow allows 8 of these, then blocks
+        if len(site["screens"]) >= 8:
+            site["screens"].append("blocked")
+            raise bc.RateLimited("HTTP 429")
+        return real(session, slug, code)
+    monkeypatch.setattr(bc, "screens_from", limited)
+    bc.main()
+    assert site["screens"].count("chennai") == 2 and site["screens"].count("coimbatore") == 2
+    assert site["screens"].count("blocked") == 1      # stop at once, don't keep knocking
