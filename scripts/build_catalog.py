@@ -45,7 +45,9 @@ MAX_REL_LOOKUPS = 150  # per run; a movie's release date is looked up once and t
 MAX_SCREEN_SCANS = 30  # per city: movies whose shows are read to learn theatres' screen names (e.g. "LUXON LED")
 DAILY_SCREEN_CITIES = ("chennai", "coimbatore")  # screen names read every day
 ROTATING_SCREEN_CITIES = 2                       # plus this many of the other cities, in turn
-OPTIONAL_SECONDS = 5 * 60  # time allowed for release dates + screen names
+OPTIONAL_SECONDS = 8 * 60  # time allowed for release dates + screen names
+OPTIONAL_PAUSE = 2.0       # between those lookups: about 45 requests in a minute got us HTTP 429 (14 Dec 2026)
+RATE_LIMIT_WAIT = 60       # after a 429
 RATE_LIMIT_STOP = 3        # this many 429s in a row ends the optional part
 PAUSE = 1.0
 BMS_ID = f"1.{random.randint(10**8, 10**9 - 1)}.{int(time.time() * 1000)}"
@@ -74,7 +76,7 @@ class Optional:
             if not self.ok():
                 print("  BookMyShow is rate-limiting: skipping the other optional lookups today")
             else:
-                time.sleep(15)
+                time.sleep(RATE_LIMIT_WAIT)
         except Exception as e:
             print(f"  {label}: failed ({e})")
         return None
@@ -298,7 +300,7 @@ def main():
             break
         looked += 1
         m["rel"] = optional.get(f"release date {code}", first_show_date, session, m["cities"][0], code) or ""
-        time.sleep(0.4)
+        time.sleep(OPTIONAL_PAUSE)
     venues = {c["slug"]: {v["c"]: v for v in c["venues"]} for c in cities}
     for slug in screen_cities(date.today()):
         for code in in_cinemas.get(slug, [])[:MAX_SCREEN_SCANS]:
@@ -308,7 +310,7 @@ def main():
                 v = venues.get(slug, {}).get(vc)
                 if v:
                     v["s"] = sorted({*(v.get("s") or []), *names})
-            time.sleep(0.35)
+            time.sleep(OPTIONAL_PAUSE)
         print(f"  {slug}: screen names for {sum(1 for v in venues.get(slug, {}).values() if v.get('s'))} theatres")
 
     ordered = save()

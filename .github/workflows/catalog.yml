@@ -23,7 +23,7 @@ jobs:
           python-version: '3.12'
       - run: pip install curl_cffi
       - run: python scripts/build_catalog.py
-        timeout-minutes: 11
+        timeout-minutes: 13
       - name: Commit the new lists
         if: ${{ !cancelled() }}   # also after a timeout: theatres and movies are saved before the optional part
         run: |
