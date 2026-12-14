@@ -8,11 +8,15 @@ Uses BookMyShow's own JSON APIs (the same ones its website calls), which also wo
   /api/explore/v1/discover/movies-<city>      movies in cinemas, with portrait posters
   /api/explore/v1/discover/upcoming-movies-<city>   movies coming soon
 A city that fails keeps its previous data, so a bad run never empties the editor.
+
+Theatres and movies come first and are saved straight away. Screen names ("LUXON LED") are optional extras read from
+show times: our own cities daily, the others in turn, and only until BookMyShow starts rate-limiting (HTTP 429).
 """
 import base64
 import json
 import random
 import re
+import sys
 import time
 import urllib.parse
 from datetime import date, datetime, timedelta
@@ -39,11 +43,53 @@ CITIES = {  # slug: (name, region code, lat, lon)
 KEEP_DAYS = 30   # keep a movie this long after it was last listed
 MAX_REL_LOOKUPS = 150  # per run; a movie's release date is looked up once and then reused
 MAX_SCREEN_SCANS = 30  # per city: movies whose shows are read to learn theatres' screen names (e.g. "LUXON LED")
+DAILY_SCREEN_CITIES = ("chennai", "coimbatore")  # screen names read every day
+ROTATING_SCREEN_CITIES = 2                       # plus this many of the other cities, in turn
+OPTIONAL_SECONDS = 5 * 60  # time allowed for release dates + screen names
+RATE_LIMIT_STOP = 3        # this many 429s in a row ends the optional part
 PAUSE = 1.0
 BMS_ID = f"1.{random.randint(10**8, 10**9 - 1)}.{int(time.time() * 1000)}"
 
 
-def get_json(session, url, params, headers):
+class RateLimited(RuntimeError):
+    """BookMyShow answered HTTP 429 (too many requests)."""
+
+
+class Optional:
+    """Runs the optional lookups, and says when to stop: out of time, or rate-limited several times in a row."""
+    def __init__(self, seconds=OPTIONAL_SECONDS):
+        self.end, self.limited = time.monotonic() + seconds, 0
+
+    def ok(self):
+        return self.limited < RATE_LIMIT_STOP and time.monotonic() < self.end
+
+    def get(self, label, fn, *args):
+        try:
+            out = fn(*args)
+            self.limited = 0
+            return out
+        except RateLimited as e:
+            self.limited += 1
+            print(f"  {label}: failed ({e})")
+            if not self.ok():
+                print("  BookMyShow is rate-limiting: skipping the other optional lookups today")
+            else:
+                time.sleep(15)
+        except Exception as e:
+            print(f"  {label}: failed ({e})")
+        return None
+
+
+def screen_cities(day):
+    """Cities whose screen names are read on this day: ours, plus a couple of the others in turn."""
+    rest = [c for c in CITIES if c not in DAILY_SCREEN_CITIES]
+    start = day.toordinal() * ROTATING_SCREEN_CITIES
+    return [*DAILY_SCREEN_CITIES, *(rest[(start + i) % len(rest)] for i in range(ROTATING_SCREEN_CITIES))]
+
+
+def get_json(session, url, params, headers, patient=False):
+    """JSON from one API call, trying each browser profile. On HTTP 429 give up at once (retrying makes it worse),
+    unless patient: then wait and try again, for the lists we can't do without."""
     last = "no response"
     for i, profile in enumerate(PROFILES):
         if i:
@@ -60,6 +106,10 @@ def get_json(session, url, params, headers):
                 last = "not JSON"
                 continue
         last = f"HTTP {r.status_code}"
+        if r.status_code == 429:
+            if not patient:
+                raise RateLimited(last)
+            time.sleep(20)
     raise RuntimeError(last)
 
 
@@ -74,7 +124,7 @@ def venues_for(session, slug):
     d = get_json(session, f"{API}/v2/mobile/venues",
                  {"regionCode": code, "lat": lat, "lon": lon, "lsId": "", "bmsId": BMS_ID, "isCinemaListPage": "false",
                   "isFromCinemas": "true", "subCode": "", "urlQueryParams": "", "eventType": "MT"},
-                 headers(code, lat, lon, f"https://in.bookmyshow.com/{slug}/cinemas"))
+                 headers(code, lat, lon, f"https://in.bookmyshow.com/{slug}/cinemas"), patient=True)
     vs = (d or {}).get("venues") or []
     if not vs:
         raise RuntimeError("no theatres returned")
@@ -145,7 +195,7 @@ def movies_for(session, slug, upcoming):
     _, code, lat, lon = CITIES[slug]
     page = ("upcoming-movies-" if upcoming else "movies-") + slug
     d = get_json(session, f"{API}/explore/v1/discover/{page}", {"region": code, "embedded": "true", "lat": lat, "lon": lon},
-                 headers(code, lat, lon, f"https://in.bookmyshow.com/explore/{page}"))
+                 headers(code, lat, lon, f"https://in.bookmyshow.com/explore/{page}"), patient=True)
     out = []
     for listing in (d or {}).get("listings") or []:
         for card in listing.get("cards") or []:
@@ -179,15 +229,21 @@ def write_if_changed(name, data, key):
 
 
 def main():
+    sys.stdout.reconfigure(line_buffering=True)   # real timestamps in the Actions log
     session = cr.Session()
     today = date.today().isoformat()
     old_venues = {c["slug"]: c for c in load("venues.json", {"cities": []}).get("cities", [])}
     old_movies = {m["c"]: m for m in load("movies.json", {"movies": []}).get("movies", [])}
-    cities, listed, failures = [], {}, 0
+    cities, listed, in_cinemas, failures = [], {}, {}, 0
 
+    # 1. The lists we need: every city's theatres and movies
     for slug, (name, *_rest) in CITIES.items():
         try:
             vs = venues_for(session, slug)
+            known = {v["c"]: v["s"] for v in (old_venues.get(slug) or {}).get("venues", []) if v.get("s")}
+            for v in vs:
+                if v["c"] in known:
+                    v["s"] = known[v["c"]]
             cities.append({"slug": slug, "name": name, "venues": vs})
             print(f"  {slug}: {len(vs)} theatres")
         except Exception as e:
@@ -196,7 +252,6 @@ def main():
             if slug in old_venues:
                 cities.append(old_venues[slug])
         time.sleep(PAUSE)
-        city_movies = []
         for upcoming in (False, True):
             try:
                 found = movies_for(session, slug, upcoming)
@@ -209,51 +264,56 @@ def main():
                         m["cities"].append(slug)
                 print(f"  {slug}: {len(found)} movies {'coming soon' if upcoming else 'in cinemas'}")
                 if not upcoming:
-                    city_movies = [it["c"] for it in found]
+                    in_cinemas[slug] = [it["c"] for it in found]
             except Exception as e:
                 failures += 1
                 print(f"  {slug}: {'upcoming' if upcoming else 'current'} movies failed ({e})")
             time.sleep(PAUSE)
-        # screen names per theatre, from today's shows of this city's current movies, merged with what we knew
-        screens = {}
-        for code in city_movies[:MAX_SCREEN_SCANS]:
-            try:
-                for vc, names in screens_from(session, slug, code).items():
-                    screens.setdefault(vc, set()).update(names)
-            except Exception as e:
-                print(f"  screens {slug}/{code}: failed ({e})")
-            time.sleep(0.35)
-        known = {v["c"]: set(v.get("s") or []) for v in (old_venues.get(slug) or {}).get("venues", [])}
-        for city in cities:
-            if city["slug"] == slug:
-                for v in city["venues"]:
-                    names = sorted(known.get(v["c"], set()) | screens.get(v["c"], set()))
-                    if names:
-                        v["s"] = names
-                print(f"  {slug}: screen names for {sum(1 for v in city['venues'] if v.get('s'))} theatres")
+    if not listed:
+        sys.exit("No movies from any city: BookMyShow is blocking us or changed its API. The old lists are kept.")
 
-    movies, looked = {}, 0
+    def save():
+        movies = {}
+        for code, m in listed.items():
+            prev = old_movies.get(code, {})
+            movies[code] = {"c": code, "t": m["t"], "s": m["s"], "img": m["img"] or prev.get("img", ""), "lang": m["lang"],
+                            "up": m["up"], "rel": m.get("rel") or prev.get("rel", ""), "cities": m["cities"], "seen": today}
+        cutoff = (date.today() - timedelta(days=KEEP_DAYS)).isoformat()
+        for code, prev in old_movies.items():       # keep recently listed movies that dropped off the lists
+            if code not in movies and prev.get("seen", "") >= cutoff:
+                movies[code] = prev
+        ordered = sorted(movies.values(), key=lambda m: (m["seen"] != today, m["up"], m["t"].lower()))
+        write_if_changed("venues.json", {"generated": today, "cities": cities}, "cities")
+        write_if_changed("movies.json", {"generated": today, "movies": ordered}, "movies")
+        return ordered
+
+    save()
+
+    # 2. Optional extras, until time runs out or BookMyShow rate-limits us
+    optional, looked = Optional(), 0
     for code, m in listed.items():
-        rel = m.get("rel") or old_movies.get(code, {}).get("rel", "")
-        if not rel and not m["up"] and looked < MAX_REL_LOOKUPS:
-            looked += 1
-            try:
-                rel = first_show_date(session, m["cities"][0], code)
-            except Exception as e:
-                print(f"  release date {code}: failed ({e})")
-            time.sleep(0.4)
-        movies[code] = {"c": code, "t": m["t"], "s": m["s"], "img": m["img"] or old_movies.get(code, {}).get("img", ""),
-                        "lang": m["lang"], "up": m["up"], "rel": rel, "cities": m["cities"], "seen": today}
-    cutoff = (date.today() - timedelta(days=KEEP_DAYS)).isoformat()
-    for code, prev in old_movies.items():           # keep recently listed movies that dropped off the lists
-        if code not in movies and prev.get("seen", "") >= cutoff:
-            movies[code] = prev
-    ordered = sorted(movies.values(), key=lambda m: (m["seen"] != today, m["up"], m["t"].lower()))
+        if m.get("rel") or old_movies.get(code, {}).get("rel") or m["up"]:
+            continue
+        if looked >= MAX_REL_LOOKUPS or not optional.ok():
+            break
+        looked += 1
+        m["rel"] = optional.get(f"release date {code}", first_show_date, session, m["cities"][0], code) or ""
+        time.sleep(0.4)
+    venues = {c["slug"]: {v["c"]: v for v in c["venues"]} for c in cities}
+    for slug in screen_cities(date.today()):
+        for code in in_cinemas.get(slug, [])[:MAX_SCREEN_SCANS]:
+            if not optional.ok():
+                break
+            for vc, names in (optional.get(f"screens {slug}/{code}", screens_from, session, slug, code) or {}).items():
+                v = venues.get(slug, {}).get(vc)
+                if v:
+                    v["s"] = sorted({*(v.get("s") or []), *names})
+            time.sleep(0.35)
+        print(f"  {slug}: screen names for {sum(1 for v in venues.get(slug, {}).values() if v.get('s'))} theatres")
+
+    ordered = save()
     print(f"  movies: {len(ordered)} ({sum(1 for m in ordered if m['img'])} with posters, {sum(1 for m in ordered if m.get('rel'))} with "
           f"release dates, {looked} looked up), {failures} failed requests")
-
-    write_if_changed("venues.json", {"generated": today, "cities": cities}, "cities")
-    write_if_changed("movies.json", {"generated": today, "movies": ordered}, "movies")
 
 
 if __name__ == "__main__":
